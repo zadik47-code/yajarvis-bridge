@@ -12,9 +12,11 @@
 
 ## Видео
 
-[![Jarvis Bridge — видео-презентация](docs/thumbnail.png)](https://github.com/zadik47-code/yajarvis-bridge/releases/download/v1.0.0/JarvisBridge-YouTube.mp4)
+[![Jarvis Bridge — видео-презентация](docs/thumbnail.png)](https://youtu.be/AUTo7lxfsJ0)
 
-1 минута 40 секунд о том, зачем нужен Jarvis Bridge и как он работает. Обложка, субтитры и описание для YouTube — в [docs/](docs/).
+▶ **[Смотреть на YouTube](https://youtu.be/AUTo7lxfsJ0)** · [MP4-версия в релизе](https://github.com/zadik47-code/yajarvis-bridge/releases/download/v1.0.0/JarvisBridge-YouTube.mp4)
+
+1 минута 40 секунд (1.25×) о том, зачем нужен Jarvis Bridge и как он работает. Обложка, субтитры и описание для YouTube — в [docs/](docs/).
 
 ## Что умеет
 

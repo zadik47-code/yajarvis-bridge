@@ -1,6 +1,6 @@
 # Jarvis Bridge — презентация проекта
 
-🎬 [Видео-версия (1:40, 1080p, 1.25×)](https://github.com/zadik47-code/yajarvis-bridge/releases/download/v1.0.0/JarvisBridge-YouTube.mp4)
+🎬 [Смотреть на YouTube](https://youtu.be/AUTo7lxfsJ0) · [MP4 (1:40, 1080p, 1.25×)](https://github.com/zadik47-code/yajarvis-bridge/releases/download/v1.0.0/JarvisBridge-YouTube.mp4)
 
 ## Один слайд
 
