@@ -1,0 +1,19 @@
+# Android build output
+android/build/
+android/debug.keystore
+*.apk
+*.idsig
+*.ap_*
+*.dex
+build/
+.gradle/
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Secrets and local config
+credentials.json
+*.keystore
+*.jks
+.env

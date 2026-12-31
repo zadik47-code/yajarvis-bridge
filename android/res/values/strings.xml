@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Jarvis Widget</string>
+    <string name="widget_description">Диалог и логи Джарвиса</string>
+    <string name="widget_title">Джарвис</string>
+    <string name="widget_open">Открыть панель</string>
+</resources>
