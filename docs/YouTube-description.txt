@@ -2,6 +2,8 @@ Jarvis Bridge — голосовой мост и пульт для YaJarvis / Я
 
 Jarvis Bridge — Android-компаньон для YaJarvis: голосовой мост, пульт, виджет и длинная диктовка. Говори в телефон — Джарвис ответит на колонке или в телефоне.
 
+С чего всё началось: https://youtu.be/0Jy1dEFsfk8 — видео newfpv.
+
 Идея и ядро проекта — newfpv / YaJarvis: https://github.com/newfpv/YaJarvis
 Это независимая надстройка сообщества, а не официальный продукт Яндекса или YaJarvis.
 

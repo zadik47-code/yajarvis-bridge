@@ -10,6 +10,8 @@
 
 > 💬 Анонс и обсуждение в issues YaJarvis: [#702](https://github.com/newfpv/YaJarvis/issues/702)
 
+> 🎬 **С чего всё началось:** [«Подвинул Алису — Поставил Gemini в Яндекс Станцию за 0 ₽»](https://youtu.be/0Jy1dEFsfk8) — видео **newfpv**, с которого началась эта история.
+
 ## Видео
 
 [![Jarvis Bridge — видео-презентация](docs/thumbnail.png)](https://youtu.be/AUTo7lxfsJ0)

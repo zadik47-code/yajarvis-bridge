@@ -7,6 +7,7 @@
 - Репозиторий: <https://github.com/newfpv/YaJarvis>
 - Документация: <https://docs.neewfpv.com/yajarvis/>
 - Установка: <https://docs.neewfpv.com/yajarvis/install/>
+- С чего всё началось: [«Подвинул Алису — Поставил Gemini в Яндекс Станцию за 0 ₽»](https://youtu.be/0Jy1dEFsfk8) — видео newfpv.
 
 Jarvis Bridge — независимая надстройка. Мы не являемся официальным проектом YaJarvis и не говорим от имени newfpv. Спасибо за открытое ядро и идею.
 
