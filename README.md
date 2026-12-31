@@ -5,6 +5,8 @@
 Говори в телефон — Джарвис отвечает на колонке или в телефоне. Управляй музыкой, смотри статус и диалог с главного экрана, выбери Yandex SpeechKit для естественного голоса и длинной диктовки.
 
 > **Важно:** идея, ядро и вся логика YaJarvis — проект **newfpv** ([github.com/newfpv/YaJarvis](https://github.com/newfpv/YaJarvis)). Этот репозиторий — **не официальный** проект и не продукт Яндекса. Мы только добавляем Android‑приложение, Tuna‑обвязку и инструкции для тех, кто уже установил YaJarvis.
+>
+> ⚠️ **Сначала установите YaJarvis.** Jarvis Bridge не устанавливает ядро, не заменяет его и не заработает без панели YaJarvis с root. Плагины и внешние сервисы (Telegram‑плагин `tg-sender`, музыкальные плагины, `voice-macros`, Tuna, ключ Yandex SpeechKit) ставятся **отдельно** и заранее — приложение не тянет их автоматически.
 
 ## Что умеет
 
@@ -72,6 +74,19 @@ flowchart LR
 - [Tuna и автозапуск](docs/TUNA.md)
 - [Если что-то не работает](docs/TROUBLESHOOTING.md)
 - [Презентация возможностей](docs/PRESENTATION.md)
+
+## Что установить до Jarvis Bridge
+
+| Что | Обязательно? | Зачем |
+|---|---|---|
+| [YaJarvis](https://github.com/newfpv/YaJarvis) на Станции (root + панель :8080) | **Да** | Без него Jarvis Bridge не работает |
+| [tg-sender](https://github.com/zadik47-code/yajarvis-tg-sender) | Нет | Telegram‑команды, заметки, музыка, поиск |
+| [voice-macros](https://github.com/zadik47-code/yajarvis-voice-macros) и другие плагины | Нет | Расширенные сценарии; ставятся отдельно |
+| Музыкальные плагины (например, yandex-music) | Нет | Если нужен плеер/«Сейчас играет» |
+| [Tuna](https://tuna.am/) + `station/install-tuna.sh` | Нет | Удалённый доступ к панели; без него — локальная сеть |
+| Ключ [Yandex SpeechKit](docs/YANDEX_SPEECHKIT.md) | Нет | Естественный TTS и длинная диктовка через STT |
+
+**Jarvis Bridge не устанавливает ни YaJarvis, ни плагины, ни Tuna.** Сначала поставьте всё нужное по инструкциям проектов, затем APK.
 
 ## Требования
 

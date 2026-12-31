@@ -2,6 +2,16 @@
 
 Ниже — полный путь. Если YaJarvis на станции уже работает, начинайте с раздела **«Шаг 2. Установите APK»**. Остальные шаги нужны для удалённого доступа и естественного голоса.
 
+## Порядок установки
+
+1. Установите **YaJarvis** на Станцию (обязательно, root) — [официальная инструкция](https://docs.neewfpv.com/yajarvis/install/).
+2. Установите **нужные плагины** (по желанию): [tg-sender](https://github.com/zadik47-code/yajarvis-tg-sender), [voice-macros](https://github.com/zadik47-code/yajarvis-voice-macros), музыкальные плагины и др. **Jarvis Bridge их не устанавливает.**
+3. Поднимите **Tuna** (если нужен доступ не из домашней сети) — [TUNA.md](TUNA.md).
+4. Создайте ключ **Yandex SpeechKit** (если нужен естественный голос/диктовка) — [YANDEX_SPEECHKIT.md](YANDEX_SPEECHKIT.md).
+5. Установите **APK Jarvis Bridge** из Releases и подключитесь к панели.
+
+> Jarvis Bridge — только Android‑клиент. Без YaJarvis, root и панели он не работает. Плагины, Tuna и Yandex SpeechKit не входят в APK.
+
 ## Что понадобится
 
 - Яндекс Станция с установленным **YaJarvis**. Поддерживаемые модели, root и установка — в официальной инструкции: <https://docs.neewfpv.com/yajarvis/install/>.
