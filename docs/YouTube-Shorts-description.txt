@@ -1,0 +1,22 @@
+Jarvis Bridge — голосовой мост и пульт для YaJarvis / Яндекс Станция + Android
+
+С чего всё началось: https://youtu.be/0Jy1dEFsfk8 — видео newfpv.
+
+Jarvis Bridge — Android-компаньон для YaJarvis: говори в телефон, а Джарвис отвечает на колонке или в телефоне. Идея и ядро — newfpv / YaJarvis. Это независимая надстройка сообщества.
+
+Что умеет:
+• голосовой мост;
+• длинная диктовка через Yandex SpeechKit — до 5 минут;
+• Yandex SpeechKit TTS и системные голоса Android;
+• пульт и Android-виджет;
+• кнопка перезагрузки колонки;
+• локальный режим и удалённый через Tuna.
+
+Сначала установите YaJarvis на Станцию (root) и нужные плагины. Jarvis Bridge не устанавливает ядро и плагины.
+
+Репозиторий: https://github.com/zadik47-code/yajarvis-bridge
+Релиз APK: https://github.com/zadik47-code/yajarvis-bridge/releases/tag/v1.0.0
+Установка: https://github.com/zadik47-code/yajarvis-bridge/blob/main/docs/INSTALL.md
+
+Полное видео: https://youtu.be/AUTo7lxfsJ0
+#YaJarvis #JarvisBridge #ЯндексСтанция #УмныйДом #Android
