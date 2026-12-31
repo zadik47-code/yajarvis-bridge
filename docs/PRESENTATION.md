@@ -1,5 +1,7 @@
 # Jarvis Bridge — презентация проекта
 
+🎬 [Видео-версия (2:05, 1080p)](https://github.com/zadik47-code/yajarvis-bridge/releases/download/v1.0.0/JarvisBridge-YouTube.mp4)
+
 ## Один слайд
 
 **Jarvis Bridge** — Android‑компаньон для **YaJarvis** на Яндекс Станции: голосовой мост, пульт и виджет. Говори в телефон — Джарвис отвечает на колонке или в телефоне; длинные мысли распознаются через Yandex SpeechKit; пульт и виджет всегда под рукой.

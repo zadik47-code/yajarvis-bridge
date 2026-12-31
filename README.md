@@ -10,6 +10,12 @@
 
 > 💬 Анонс и обсуждение в issues YaJarvis: [#702](https://github.com/newfpv/YaJarvis/issues/702)
 
+## Видео
+
+[![Jarvis Bridge — видео-презентация](docs/thumbnail.png)](https://github.com/zadik47-code/yajarvis-bridge/releases/download/v1.0.0/JarvisBridge-YouTube.mp4)
+
+2 минуты о том, зачем нужен Jarvis Bridge и как он работает. Обложка, субтитры и описание для YouTube — в [docs/](docs/).
+
 ## Что умеет
 
 - 🎙 **Голосовой мост** — нажал 🎤, сказал, нажал ⏹: текст уходит в `/api/say`, ответ появляется в диалоге и озвучивается.

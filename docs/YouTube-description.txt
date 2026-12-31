@@ -1,0 +1,38 @@
+Jarvis Bridge — голосовой мост и пульт для YaJarvis / Яндекс Станция + Android
+
+Jarvis Bridge — Android-компаньон для YaJarvis: голосовой мост, пульт, виджет и длинная диктовка. Говори в телефон — Джарвис ответит на колонке или в телефоне.
+
+Идея и ядро проекта — newfpv / YaJarvis: https://github.com/newfpv/YaJarvis
+Это независимая надстройка сообщества, а не официальный продукт Яндекса или YaJarvis.
+
+Что умеет:
+• голосовой мост: 🎤 → говори → ⏹ → ответ в диалоге;
+• длинная диктовка через Yandex SpeechKit STT — до 5 минут;
+• Yandex SpeechKit TTS и системные голоса Android;
+• озвучка на колонке / в телефоне;
+• пульт: статус, «Сейчас играет», громкость, музыка;
+• Android-виджет;
+• кнопка перезагрузки колонки;
+• локальный режим по Wi-Fi и удалённый через Tuna.
+
+Репозиторий: https://github.com/zadik47-code/yajarvis-bridge
+Релиз APK: https://github.com/zadik47-code/yajarvis-bridge/releases/tag/v1.0.0
+Установка: https://github.com/zadik47-code/yajarvis-bridge/blob/main/docs/INSTALL.md
+Yandex SpeechKit: https://github.com/zadik47-code/yajarvis-bridge/blob/main/docs/YANDEX_SPEECHKIT.md
+Tuna: https://github.com/zadik47-code/yajarvis-bridge/blob/main/docs/TUNA.md
+
+Таймкоды:
+00:00 Вступление
+00:13 Голосовой мост
+00:31 Длинная мысль и Yandex SpeechKit
+00:50 Пульт, виджет и голоса
+01:18 Установка
+01:44 Финал
+
+Важно: сначала установите YaJarvis на Станцию (нужен root) и нужные плагины. Jarvis Bridge не устанавливает ядро и плагины.
+- tg-sender: https://github.com/zadik47-code/yajarvis-tg-sender
+- voice-macros: https://github.com/zadik47-code/yajarvis-voice-macros
+
+Озвучка: gTTS (русский голос). Музыка: оригинальная, синтезирована для этого ролика. Видео: 2D-мультфильм, сделан программно.
+
+#YaJarvis #JarvisBridge #ЯндексСтанция #УмныйДом #Android #DIY
