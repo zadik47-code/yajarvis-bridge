@@ -8,9 +8,8 @@ local function clip(s, max)
     return s
 end
 
-local function mark(message)
-    pcall(jarvis.journal.append, clip(message, 500), "Телефон")
-end
+-- Маркеры в журнал не пишем: на 0.11.9 API журнала для Lua может быть недоступен.
+-- Телефон сам читает текст команды из /api/journal.
 
 local function direct_find()
     local host = tostring(jarvis.settings.phone_host or ""):gsub("^%s+", ""):gsub("%s+$", "")
@@ -23,7 +22,6 @@ local function direct_find()
 end
 
 local function find_phone()
-    mark("JB|find")
     direct_find()
     return "Ищу телефон."
 end
@@ -48,30 +46,25 @@ return {
         local arg = text:match("^скажи на телефоне%s+(.+)$")
             or text:match("^скажи в телефоне%s+(.+)$")
         if arg then
-            mark("JB|say|" .. clip(arg, 450))
             return "Передал на телефон."
         end
 
         arg = text:match("^покажи уведомление%s+(.+)$")
             or text:match("^покажи на телефоне уведомление%s+(.+)$")
         if arg then
-            mark("JB|notify|" .. clip(arg, 450))
             return "Покажу уведомление."
         end
 
         arg = text:match("^открой на телефоне%s+(.+)$")
             or text:match("^открой в телефоне%s+(.+)$")
         if arg then
-            mark("JB|open|" .. clip(arg, 450))
             return "Открываю на телефоне."
         end
 
         if text == "включи фонарик" or text == "включи фонарик на телефоне" then
-            mark("JB|flash|on")
             return "Включаю фонарик."
         end
         if text == "выключи фонарик" or text == "выключи фонарик на телефоне" then
-            mark("JB|flash|off")
             return "Выключаю фонарик."
         end
         return nil

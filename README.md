@@ -86,7 +86,7 @@ flowchart LR
 - **Поделиться с Джарвисом:** в меню «Поделиться» выберите **Jarvis Widget** — текст или ссылка уйдёт в панель. Если вход ещё не выполнен, текст сохранится до входа.
 - **Плитка «Джарвис»:** шторка → редактирование плиток → добавить «Джарвис». Один тап открывает голосовой ввод.
 - **Плавающий микрофон:** Вход → Фоновые функции → «Плавающий микрофон» → разрешить «Поверх других приложений». Плитка «Микрофон» включает/выключает кнопку.
-- **Найди телефон:** Вход → Фоновые функции → включить службу поиска; установить [find-phone-plugin.zip](https://github.com/zadik47-code/yajarvis-bridge/releases/download/v1.2.0/find-phone-plugin.zip) и указать IP/токен. Телефон и Станция должны быть в одной Wi-Fi сети. Подробнее: [docs/FIND-PHONE.md](docs/FIND-PHONE.md).
+- **Найди телефон:** Вход → Фоновые функции → включить службу поиска; установить [find-phone-plugin.zip](https://github.com/zadik47-code/yajarvis-bridge/releases/download/v1.2.1/find-phone-plugin.zip) и указать IP/токен. Телефон и Станция должны быть в одной Wi-Fi сети. Подробнее: [docs/FIND-PHONE.md](docs/FIND-PHONE.md).
 - **Станция → телефон:** те же настройки. Команды: «Джарвис, скажи на телефоне привет», «покажи уведомление…», «открой на телефоне youtube», «включи фонарик».
 - **Локальные команды:** скажите в приложении «позвони 8999…», «будильник на 7:30», «таймер на 5 минут», «открой YouTube».
 - **Чтение вслух:** выделите текст в браузере/читалке → Поделиться → «Читать вслух». В приложении — пауза/продолжить и прогресс.
@@ -123,7 +123,7 @@ flowchart LR
 | [YaJarvis](https://github.com/newfpv/YaJarvis) на Станции (root + панель :8080) | **Да** | Без него Jarvis Bridge не работает |
 | [tg-sender](https://github.com/zadik47-code/yajarvis-tg-sender) | Нет | Telegram‑команды, заметки, музыка, поиск |
 | [voice-macros](https://github.com/zadik47-code/yajarvis-voice-macros) и другие плагины | Нет | Расширенные сценарии; ставятся отдельно |
-| [Плагин find-phone](https://github.com/zadik47-code/yajarvis-bridge/releases/download/v1.2.0/find-phone-plugin.zip) | Нет | Голосовая команда «Найди телефон» со Станции |
+| [Плагин find-phone](https://github.com/zadik47-code/yajarvis-bridge/releases/download/v1.2.1/find-phone-plugin.zip) | Нет | Голосовая команда «Найди телефон» со Станции |
 | Музыкальные плагины (например, yandex-music) | Нет | Если нужен плеер/«Сейчас играет» |
 | [Tuna](https://tuna.am/) + `station/install-tuna.sh` | Нет | Удалённый доступ к панели; без него — локальная сеть |
 | Ключ [Yandex SpeechKit](docs/YANDEX_SPEECHKIT.md) | Нет | Естественный TTS и длинная диктовка через STT |

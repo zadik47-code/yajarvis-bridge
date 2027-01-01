@@ -215,10 +215,13 @@ public class FindPhoneService extends Service {
                             long id = item.optLong("id", -1);
                             if (id < 0) continue;
                             if (!baseline && id > lastJournalId) {
+                                String text = item.optString("text", "");
                                 String answer = item.optString("answer", "");
                                 if (answer.startsWith("JB|")) {
                                     processMarker(answer);
-                                } else if (isFindCommand(item.optString("text", ""))
+                                } else if (processUserAction(text)) {
+                                    // handled directly; the plugin still answers for voice.
+                                } else if (isFindCommand(text)
                                         || isFindCommand(answer)) {
                                     found = true;
                                 }
@@ -252,6 +255,63 @@ public class FindPhoneService extends Service {
                 || n.contains("найди мой телефон")
                 || n.contains("где телефон")
                 || n.contains("поищи телефон");
+    }
+
+    private boolean processUserAction(String raw) {
+        if (raw == null || raw.isEmpty()) return false;
+        String text = raw.trim();
+        String n = text.toLowerCase(Locale.forLanguageTag("ru")).replace('ё', 'е');
+        if (n.contains("включи фонарик") || n.contains("фонарик на телефоне") && n.contains("включ")) {
+            handler.post(() -> {
+                String result = PhoneActions.setTorch(this, true);
+                if (result.startsWith("Нет ") || result.startsWith("Не ")) postActionNotification(result);
+            });
+            return true;
+        }
+        if (n.contains("выключи фонарик") || n.contains("фонарик на телефоне") && n.contains("выключ")) {
+            handler.post(() -> {
+                String result = PhoneActions.setTorch(this, false);
+                if (result.startsWith("Нет ") || result.startsWith("Не ")) postActionNotification(result);
+            });
+            return true;
+        }
+        String[] prefixes = {"скажи на телефоне ", "скажи в телефоне "};
+        for (String prefix : prefixes) {
+            int pos = n.indexOf(prefix);
+            if (pos >= 0) {
+                String arg = text.substring(pos + prefix.length()).trim();
+                if (!arg.isEmpty()) {
+                    handler.post(() -> sayOnPhone(arg));
+                    return true;
+                }
+            }
+        }
+        prefixes = new String[]{"покажи уведомление ", "покажи на телефоне уведомление "};
+        for (String prefix : prefixes) {
+            int pos = n.indexOf(prefix);
+            if (pos >= 0) {
+                String arg = text.substring(pos + prefix.length()).trim();
+                if (!arg.isEmpty()) {
+                    handler.post(() -> postActionNotification(arg));
+                    return true;
+                }
+            }
+        }
+        prefixes = new String[]{"открой на телефоне ", "открой в телефоне "};
+        for (String prefix : prefixes) {
+            int pos = n.indexOf(prefix);
+            if (pos >= 0) {
+                String arg = text.substring(pos + prefix.length()).trim();
+                if (!arg.isEmpty()) {
+                    handler.post(() -> {
+                        String result = PhoneActions.openTarget(this, arg);
+                        if (result.startsWith("Не ")) postActionNotification(result);
+                    });
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private void processMarker(String marker) {
