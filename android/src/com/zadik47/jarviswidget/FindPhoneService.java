@@ -210,7 +210,7 @@ public class FindPhoneService extends Service {
                 respond(socket, 200, "{\"ok\":true,\"service\":\"jarvis-find-phone\"}");
                 return;
             }
-            if (!path.startsWith("/find")) {
+            if (!path.startsWith("/find") && !path.startsWith("/app")) {
                 respond(socket, 404, "{\"error\":\"not_found\"}");
                 return;
             }
@@ -218,6 +218,12 @@ public class FindPhoneService extends Service {
             String supplied = queryParam(path, "token");
             if (token == null || token.isEmpty() || !token.equals(supplied)) {
                 respond(socket, 403, "{\"error\":\"forbidden\"}");
+                return;
+            }
+            if (path.startsWith("/app")) {
+                String name = queryParam(path, "name");
+                boolean found = PhoneActions.canOpenApp(this, name);
+                respond(socket, 200, "{\"ok\":true,\"app\":" + found + "}");
                 return;
             }
             handler.post(this::ringPhone);

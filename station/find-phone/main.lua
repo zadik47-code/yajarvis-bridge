@@ -21,6 +21,19 @@ local function direct_find()
     end
 end
 
+local function phone_has_app(name)
+    local host = tostring(jarvis.settings.phone_host or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local port = tonumber(jarvis.settings.phone_port) or 8765
+    local token = tostring(jarvis.settings.token or "")
+    if host == "" or token == "" or name == nil or name == "" then return false end
+    local url = "http://" .. host .. ":" .. tostring(port) .. "/app?token="
+        .. jarvis.urlencode(token) .. "&name=" .. jarvis.urlencode(name)
+    local ok, res = pcall(jarvis.fetch, url, { timeout_ms = 1500 })
+    if not ok or not res or not res.ok or res.status ~= 200 then return false end
+    local okj, data = pcall(jarvis.json.decode, res.body or "")
+    return okj and data and data.app == true
+end
+
 local function find_phone()
     direct_find()
     return "Ищу телефон."
@@ -81,6 +94,13 @@ return {
             return "Звоню."
         end
 
+
+        arg = text:match("^открой%s+(.+)$") or text:match("^запусти%s+(.+)$")
+        if arg then
+            if phone_has_app(arg) then
+                return "Открываю."
+            end
+        end
 
         if text == "включи фонарик" or text == "включи фонарик на телефоне" then
             return "Включаю фонарик."

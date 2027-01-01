@@ -274,26 +274,33 @@ final class PhoneActions {
         return b.toString();
     }
 
-    /** Open only an installed app by spoken name; does not dial or browse. */
-    static boolean openInstalledApp(Context context, String target) {
-        if (target == null) return false;
+    private static Intent resolveInstalledApp(Context context, String target) {
+        if (target == null) return null;
         String t = target.trim().toLowerCase(Locale.forLanguageTag("ru"));
         t = t.replaceFirst("^(на|в)\\s+телефоне\\s+", "");
         t = t.replaceFirst("^(?:приложение|app)\\s+", "");
-        if (t.isEmpty()) return false;
-        Intent intent = null;
+        if (t.isEmpty()) return null;
         if (t.contains("youtube") || t.contains("ютуб")) {
-            intent = firstLaunch(context, "com.google.android.youtube", "com.google.android.youtube.tv");
-        } else if (t.contains("telegram") || t.contains("телеграм")) {
-            intent = firstLaunch(context, "org.telegram.messenger", "org.telegram.messenger.web",
-                    "org.telegram.messenger.beta");
-        } else if (t.contains("госуслуг")) {
-            intent = firstLaunch(context, "ru.rostel");
-        } else if (t.contains("вконтакте") || t.equals("вк") || t.equals("vk")) {
-            intent = firstLaunch(context, "com.vkontakte.android", "com.vk.android");
-        } else {
-            intent = findAppByLabel(context, t);
+            return firstLaunch(context, "com.google.android.youtube", "com.google.android.youtube.tv");
         }
+        if (t.contains("telegram") || t.contains("телеграм")) {
+            return firstLaunch(context, "org.telegram.messenger", "org.telegram.messenger.web",
+                    "org.telegram.messenger.beta");
+        }
+        if (t.contains("госуслуг")) return firstLaunch(context, "ru.rostel");
+        if (t.contains("вконтакте") || t.equals("вк") || t.equals("vk")) {
+            return firstLaunch(context, "com.vkontakte.android", "com.vk.android");
+        }
+        return findAppByLabel(context, t);
+    }
+
+    static boolean canOpenApp(Context context, String target) {
+        return resolveInstalledApp(context, target) != null;
+    }
+
+    /** Open only an installed app by spoken name; does not dial or browse. */
+    static boolean openInstalledApp(Context context, String target) {
+        Intent intent = resolveInstalledApp(context, target);
         if (intent == null) return false;
         try {
             start(context, intent);
