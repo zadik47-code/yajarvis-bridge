@@ -3,6 +3,7 @@ package com.zadik47.jarviswidget;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
@@ -10,6 +11,7 @@ import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -21,6 +23,10 @@ public class ReaderActivity extends Activity {
     private boolean playing = false;
     private boolean paused = false;
     private int index = 0;
+    private int currentIndex = -1;
+    private MediaPlayer player;
+    private boolean playerPrepared = false;
+    private File currentFile;
     private List<String> chunks = new ArrayList<>();
     private SharedPreferences prefs;
 
@@ -63,20 +69,13 @@ public class ReaderActivity extends Activity {
                     tts.setLanguage(new Locale("ru", "RU"));
                     tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                         @Override public void onStart(String id) {
-                            runOnUiThread(() -> updateUi());
                         }
                         @Override public void onDone(String id) {
+                            if (id == null || !id.startsWith("synth-")) return;
                             runOnUiThread(() -> {
-                                if (!playing) return;
-                                index++;
-                                if (index >= chunks.size()) {
-                                    playing = false;
-                                    paused = false;
-                                    index = chunks.size();
-                                    updateUi();
-                                } else {
-                                    speakCurrent();
-                                }
+                                if (currentFile == null) return;
+                                if (!playing && !paused) return;
+                                playSynthesized(currentFile);
                             });
                         }
                         @Override public void onError(String id) {
@@ -149,11 +148,24 @@ public class ReaderActivity extends Activity {
         if (playing) {
             playing = false;
             paused = true;
-            if (tts != null) tts.stop();
+            try {
+                if (player != null && playerPrepared && player.isPlaying()) player.pause();
+            } catch (Exception ignored) {
+            }
             updateUi();
-        } else {
-            startReading();
+            return;
         }
+        if (paused && player != null && playerPrepared && currentIndex == index) {
+            try {
+                player.start();
+                playing = true;
+                paused = false;
+                updateUi();
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        startReading();
     }
 
     private void startReading() {
@@ -166,9 +178,18 @@ public class ReaderActivity extends Activity {
 
     private void speakCurrent() {
         if (!ttsReady || chunks.isEmpty() || index >= chunks.size()) return;
+        releasePlayer();
+        currentIndex = index;
         String text = SpeechDictionary.applyPronunciations(prefs, chunks.get(index));
         try {
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "reader-" + index);
+            currentFile = new File(getCacheDir(), "reader-" + index + ".wav");
+            if (currentFile.exists()) currentFile.delete();
+            int result = tts.synthesizeToFile(text, null, currentFile, "synth-" + index);
+            if (result != TextToSpeech.SUCCESS) {
+                playing = false;
+                updateUi();
+                return;
+            }
         } catch (Exception e) {
             playing = false;
             updateUi();
@@ -177,10 +198,61 @@ public class ReaderActivity extends Activity {
         updateUi();
     }
 
+    private void playSynthesized(File file) {
+        releasePlayer();
+        try {
+            MediaPlayer mp = new MediaPlayer();
+            mp.setDataSource(file.getAbsolutePath());
+            mp.setOnCompletionListener(m -> {
+                if (!playing) return;
+                index++;
+                if (index >= chunks.size()) {
+                    playing = false;
+                    paused = false;
+                    index = chunks.size();
+                    updateUi();
+                } else {
+                    speakCurrent();
+                }
+            });
+            mp.setOnErrorListener((m, what, extra) -> {
+                playing = false;
+                paused = false;
+                updateUi();
+                return true;
+            });
+            mp.prepare();
+            player = mp;
+            playerPrepared = true;
+            if (playing && !paused) {
+                mp.start();
+            }
+        } catch (Exception e) {
+            playing = false;
+            paused = false;
+            updateUi();
+            return;
+        }
+        updateUi();
+    }
+
+    private void releasePlayer() {
+        if (player != null) {
+            try {
+                if (player.isPlaying()) player.stop();
+            } catch (Exception ignored) {
+            }
+            try { player.release(); } catch (Exception ignored) {}
+            player = null;
+        }
+        playerPrepared = false;
+    }
+
     private void stopReading() {
         playing = false;
         paused = false;
         index = 0;
+        releasePlayer();
         if (tts != null) tts.stop();
         updateUi();
     }
@@ -202,6 +274,7 @@ public class ReaderActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        releasePlayer();
         if (tts != null) {
             try { tts.stop(); } catch (Exception ignored) {}
             try { tts.shutdown(); } catch (Exception ignored) {}
