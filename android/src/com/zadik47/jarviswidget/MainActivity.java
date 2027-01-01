@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
     private Button diagnosticsButton;
     private Button dictionaryButton;
     private Button cameraButton;
+    private Button contactsButton;
     private TextView statusText;
     private TextView backgroundInfo;
     private TextView diagnosticsInfo;
@@ -67,6 +68,7 @@ public class MainActivity extends Activity {
         diagnosticsButton = findViewById(R.id.diagnostics_button);
         dictionaryButton = findViewById(R.id.dictionary_button);
         cameraButton = findViewById(R.id.camera_button);
+        contactsButton = findViewById(R.id.contacts_button);
         diagnosticsInfo = findViewById(R.id.diagnostics_info);
 
         urlInput.setText(prefs.getString("base_url", DEFAULT_URL));
@@ -85,6 +87,7 @@ public class MainActivity extends Activity {
         diagnosticsButton.setOnClickListener(v -> runDiagnostics());
         dictionaryButton.setOnClickListener(v -> showDictionaryDialog());
         cameraButton.setOnClickListener(v -> requestCamera());
+        contactsButton.setOnClickListener(v -> requestContacts());
         updateBackgroundInfo();
     }
 
@@ -148,6 +151,15 @@ public class MainActivity extends Activity {
         backgroundInfo.setText(sb.toString());
         floatingButton.setText(floating ? "Выключить плавающий микрофон" : "Плавающий микрофон");
         findButton.setText(find ? "Выключить службу поиска телефона" : "Включить службу поиска телефона");
+    }
+
+    private void requestContacts() {
+        if (Build.VERSION.SDK_INT >= 23
+                && checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, 54);
+        } else {
+            Toast.makeText(this, "Доступ к контактам уже есть.", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void requestCamera() {

@@ -1,12 +1,16 @@
 package com.zadik47.jarviswidget;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.net.Uri;
 import android.provider.AlarmClock;
+import android.provider.ContactsContract;
 import android.provider.Settings;
 
 import java.util.Locale;
@@ -33,12 +37,24 @@ final class PhoneActions {
             String arg = n.substring(n.indexOf(' ') + 1).trim();
             if (arg.contains("на телефон")) return null; // this is a station action, not a local dial
             Matcher m = PHONE.matcher(arg);
-            if (!m.find()) return "Скажи номер телефона — по имени пока не умею.";
-            String number = m.group(1).replaceAll("[^0-9+]", "");
+            String number;
+            String shownName;
+            if (m.find()) {
+                number = m.group(1).replaceAll("[^0-9+]", "");
+                shownName = number;
+            } else {
+                if (context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                    return "Нужно разрешение на контакты. Нажми «Разрешить контакты» в настройках.";
+                }
+                Contact contact = resolveContact(context, arg);
+                if (contact == null) return "Контакт не найден: " + arg;
+                number = contact.number;
+                shownName = contact.name;
+            }
             try {
                 Intent i = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number)));
                 start(context, i);
-                return "Набираю " + number + ".";
+                return "Набираю " + shownName + ".";
             } catch (Exception e) {
                 return "Не удалось открыть набор номера.";
             }
@@ -98,10 +114,21 @@ final class PhoneActions {
                 intent = new Intent(Intent.ACTION_VIEW, Uri.parse(t));
             } else if (t.startsWith("www.") || (t.contains(".") && !t.contains(" "))) {
                 intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + t));
-            } else if (t.startsWith("канал ") || t.startsWith("видео ")) {
-                String query = t.substring(t.indexOf(' ') + 1).trim();
-                intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(query)));
-                label = "YouTube";
+            } else if (t.startsWith("канал ") || t.startsWith("видео ") || t.startsWith("@")) {
+                String query = t.startsWith("@") ? t.substring(1).trim() : t.substring(t.indexOf(' ') + 1).trim();
+                String url;
+                if (t.startsWith("канал ") && query.matches(".*(shimor|shumor|шимор|шимора|шиморо|шиморо шоу).*")) {
+                    url = "https://www.youtube.com/@shimoroshow";
+                    label = "канал SHIMOROSHOW";
+                } else {
+                    url = "https://www.youtube.com/results?search_query=" + Uri.encode(query)
+                            + (t.startsWith("канал ") ? "&sp=EgIQAg%3D%3D" : "");
+                    label = "YouTube";
+                }
+                intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                if (context.getPackageManager().getLaunchIntentForPackage("com.google.android.youtube") != null) {
+                    intent.setPackage("com.google.android.youtube");
+                }
             } else if (t.contains("youtube") || t.contains("ютуб")) {
                 intent = context.getPackageManager().getLaunchIntentForPackage("com.google.android.youtube");
                 label = "YouTube";
@@ -132,6 +159,64 @@ final class PhoneActions {
     private static void start(Context context, Intent intent) {
         if (!(context instanceof Activity)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         context.startActivity(intent);
+    }
+
+    private static class Contact {
+        String name;
+        String number;
+    }
+
+    private static Contact resolveContact(Context context, String query) {
+        String q = normalizeName(query);
+        String qStem = stem(q);
+        if (q.isEmpty()) return null;
+        Contact best = null;
+        int bestScore = 0;
+        Cursor cursor = null;
+        try {
+            cursor = context.getContentResolver().query(
+                    ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                            ContactsContract.CommonDataKinds.Phone.NUMBER},
+                    null, null, null);
+            if (cursor != null) {
+                while (cursor.moveToNext()) {
+                    String name = cursor.getString(0);
+                    String number = cursor.getString(1);
+                    if (name == null || number == null || number.trim().isEmpty()) continue;
+                    String n = normalizeName(name);
+                    String nStem = stem(n);
+                    int score = 0;
+                    if (n.equals(q)) score = 100;
+                    else if (!qStem.isEmpty() && nStem.equals(qStem)) score = 90;
+                    else if (n.contains(q) || q.contains(n)) score = 70;
+                    else if (qStem.length() >= 3 && (nStem.contains(qStem) || qStem.contains(nStem))) score = 60;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        best = new Contact();
+                        best.name = name;
+                        best.number = number.replaceAll("[^0-9+]", "");
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (cursor != null) try { cursor.close(); } catch (Exception ignored) {}
+        }
+        return best;
+    }
+
+    private static String normalizeName(String s) {
+        if (s == null) return "";
+        return s.toLowerCase(Locale.forLanguageTag("ru")).replace('ё', 'е')
+                .replaceAll("[^a-zа-я0-9 ]", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
+    }
+
+    private static String stem(String s) {
+        String n = normalizeName(s);
+        return n.replaceAll("(?:а|я|у|ю|е|ы|и|ой|ей|ом|ем|ам|ям|ах|ях|ов|ев|ого|его|ому|ему)$", "");
     }
 
     static String setTorch(Context context, boolean on) {

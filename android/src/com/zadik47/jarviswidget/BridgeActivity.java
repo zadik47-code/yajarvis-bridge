@@ -86,6 +86,7 @@ public class BridgeActivity extends Activity {
     private String lastPartial = "";
     private int emptyRetries = 0;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private String pendingContactsText = null;
 
     private String base = "";
     private String user = "jarvis";
@@ -1000,7 +1001,21 @@ public class BridgeActivity extends Activity {
         throw lastError == null ? new Exception("Пустой ответ") : lastError;
     }
 
+    private boolean needsContacts(String text) {
+        if (text == null) return false;
+        String n = text.toLowerCase(Locale.forLanguageTag("ru")).replace('ё', 'е').trim();
+        if (!n.startsWith("позвони ") && !n.startsWith("набери ")) return false;
+        String arg = n.substring(n.indexOf(' ') + 1).trim();
+        return !arg.matches(".*\\d{4,}.*");
+    }
+
     private void send(String text) {
+        if (needsContacts(text)
+                && checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            pendingContactsText = text;
+            requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, 54);
+            return;
+        }
         String local = PhoneActions.handleLocal(this, text);
         if (local != null) {
             addBubble(true, text);
@@ -1093,6 +1108,16 @@ public class BridgeActivity extends Activity {
         if (requestCode == REQ_AUDIO && grantResults.length > 0
                 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             startDictation();
+        }
+        if (requestCode == 54) {
+            String pending = pendingContactsText;
+            pendingContactsText = null;
+            if (pending != null && grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                send(pending);
+            } else {
+                Toast.makeText(this, "Без доступа к контактам звонок по имени невозможен", Toast.LENGTH_LONG).show();
+            }
         }
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
     }
