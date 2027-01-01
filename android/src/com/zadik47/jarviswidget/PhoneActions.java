@@ -167,7 +167,7 @@ final class PhoneActions {
             } else if (t.contains("настрой") || t.contains("settings")) {
                 intent = new Intent(Settings.ACTION_SETTINGS);
                 label = "настройки";
-            } else if (t.contains("госуслуг")) {
+            } else if (t.replace(" ", "").contains("госуслуг")) {
                 intent = context.getPackageManager().getLaunchIntentForPackage("ru.rostel");
                 label = "Госуслуги";
             } else if (t.contains("телефон") || t.contains("dialer") || t.contains("звон")) {
@@ -197,11 +197,12 @@ final class PhoneActions {
             for (ResolveInfo ri : apps) {
                 if (ri.activityInfo == null) continue;
                 String label = String.valueOf(ri.loadLabel(context.getPackageManager()));
-                String n = normalizeName(label);
+                String n = normalizeName(label).replace(" ", "");
+                String qq = q.replace(" ", "");
                 Intent launch = context.getPackageManager().getLaunchIntentForPackage(ri.activityInfo.packageName);
                 if (launch == null) continue;
-                if (n.equals(q) || stem(n).equals(stem(q))) return launch;
-                if (fallback == null && (n.contains(q) || q.contains(n))) fallback = launch;
+                if (n.equals(qq) || stem(n).equals(stem(qq))) return launch;
+                if (fallback == null && (n.contains(qq) || qq.contains(n))) fallback = launch;
             }
             return fallback;
         } catch (Exception e) {

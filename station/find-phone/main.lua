@@ -60,6 +60,12 @@ return {
         if arg then
             return "Открываю на телефоне."
         end
+        arg = text:match("^открой приложение%s+(.+)$")
+            or text:match("^запусти приложение%s+(.+)$")
+        if arg then
+            return "Открываю приложение."
+        end
+
         arg = text:match("^открой канал%s+(.+)$")
             or text:match("^открой ютуб канал%s+(.+)$")
             or text:match("^открой youtube канал%s+(.+)$")

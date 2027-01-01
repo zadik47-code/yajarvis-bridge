@@ -321,6 +321,17 @@ public class FindPhoneService extends Service {
                 return true;
             }
         }
+        m = Pattern.compile("(?iu)(?:^|\\s)(?:открой|запусти)\\s+(?:приложение|app)\\s+[\\s,.:;!?\\-—]*([^\\s].*)$").matcher(text);
+        if (m.find()) {
+            final String arg = m.group(1).trim();
+            if (!arg.isEmpty()) {
+                handler.post(() -> {
+                    String result = PhoneActions.openTarget(this, arg);
+                    if (result.startsWith("Не ")) postActionNotification(result);
+                });
+                return true;
+            }
+        }
         m = Pattern.compile("(?iu)(?:^|\\s)открой\\s+(?:на|в)\\s+телефоне[\\s,.:;!?\\-—]+(.+)$").matcher(text);
         if (m.find()) {
             final String arg = m.group(1).trim();
