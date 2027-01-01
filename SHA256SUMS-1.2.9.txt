@@ -1,0 +1,2 @@
+8ec46b2c3dbf6bada4e55b66a8d4348c9e3fe54aafc10fa437a0d24d09b6b8d2  JarvisWidget-1.2.9.apk
+871369cccdb46d3bdb1baee2062c619a831c4487816219fbccb538d026f10d43  find-phone-plugin.zip

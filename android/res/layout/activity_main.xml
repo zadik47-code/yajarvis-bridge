@@ -223,6 +223,18 @@
             android:textSize="15sp" />
 
         <Button
+            android:id="@+id/overlay_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/btn_bg"
+            android:padding="14dp"
+            android:text="Разрешить поверх других окон"
+            android:textAllCaps="false"
+            android:textColor="#F47A2E"
+            android:textSize="15sp" />
+
+        <Button
             android:id="@+id/camera_button"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

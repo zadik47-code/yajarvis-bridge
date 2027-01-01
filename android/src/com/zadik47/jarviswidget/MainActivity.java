@@ -42,6 +42,7 @@ public class MainActivity extends Activity {
     private Button dictionaryButton;
     private Button cameraButton;
     private Button contactsButton;
+    private Button overlayButton;
     private TextView statusText;
     private TextView backgroundInfo;
     private TextView diagnosticsInfo;
@@ -69,6 +70,7 @@ public class MainActivity extends Activity {
         dictionaryButton = findViewById(R.id.dictionary_button);
         cameraButton = findViewById(R.id.camera_button);
         contactsButton = findViewById(R.id.contacts_button);
+        overlayButton = findViewById(R.id.overlay_button);
         diagnosticsInfo = findViewById(R.id.diagnostics_info);
 
         urlInput.setText(prefs.getString("base_url", DEFAULT_URL));
@@ -88,6 +90,7 @@ public class MainActivity extends Activity {
         dictionaryButton.setOnClickListener(v -> showDictionaryDialog());
         cameraButton.setOnClickListener(v -> requestCamera());
         contactsButton.setOnClickListener(v -> requestContacts());
+        overlayButton.setOnClickListener(v -> requestOverlay());
         updateBackgroundInfo();
     }
 
@@ -145,12 +148,22 @@ public class MainActivity extends Activity {
         sb.append("Плавающий микрофон: ").append(floating ? "включён" : "выключен").append('\n');
         sb.append("Служба поиска: ").append(find ? "включена" : "выключена").append('\n');
         sb.append("Автозапуск после перезагрузки: ").append(prefs.getBoolean("find_server_enabled", false) ? "включён" : "выключен").append('\n');
+        sb.append("Поверх других окон: ").append(Settings.canDrawOverlays(this) ? "разрешено" : "не разрешено").append('\n');
         sb.append("IP телефона: ").append(ip.isEmpty() ? "не найден — телефон не в Wi-Fi" : ip).append('\n');
         if (!token.isEmpty()) sb.append("Токен поиска: ").append(token).append('\n');
         sb.append("Чтобы станция нашла телефон, включи службу поиска, установи плагин find-phone и укажи в нём IP и токен.");
         backgroundInfo.setText(sb.toString());
         floatingButton.setText(floating ? "Выключить плавающий микрофон" : "Плавающий микрофон");
         findButton.setText(find ? "Выключить службу поиска телефона" : "Включить службу поиска телефона");
+    }
+
+    private void requestOverlay() {
+        if (!Settings.canDrawOverlays(this)) {
+            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + getPackageName())));
+        } else {
+            Toast.makeText(this, "Разрешение «Поверх других окон» уже есть.", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void requestContacts() {

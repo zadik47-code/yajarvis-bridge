@@ -8,6 +8,7 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.PixelFormat;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.media.RingtoneManager;
@@ -20,6 +21,9 @@ import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
 import android.speech.tts.TextToSpeech;
 
 import org.json.JSONArray;
@@ -54,6 +58,8 @@ public class FindPhoneService extends Service {
     private long lastJournalId = -1;
     private TextToSpeech actionTts;
     private boolean actionTtsReady = false;
+    private WindowManager actionWindowManager;
+    private View actionOverlay;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     public static String ensureToken(SharedPreferences prefs) {
@@ -87,6 +93,7 @@ public class FindPhoneService extends Service {
         });
         startForeground(NOTIFICATION_ID, buildNotification());
         prefs.edit().putBoolean("find_server_running", true).apply();
+        addActionOverlay();
         try {
             PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
             if (pm != null) {
@@ -140,6 +147,31 @@ public class FindPhoneService extends Service {
                 .setContentIntent(pi)
                 .setOngoing(true)
                 .build();
+    }
+
+    private void addActionOverlay() {
+        if (!Settings.canDrawOverlays(this) || actionOverlay != null) return;
+        try {
+            actionWindowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
+            if (actionWindowManager == null) return;
+            actionOverlay = new View(this);
+            actionOverlay.setBackgroundColor(0x01000000);
+            WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                    2, 2,
+                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                            | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                            | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                    PixelFormat.TRANSLUCENT);
+            lp.gravity = Gravity.TOP | Gravity.START;
+            actionWindowManager.addView(actionOverlay, lp);
+        } catch (Exception ignored) {
+            actionOverlay = null;
+        }
+    }
+
+    private boolean canLaunchFromBackground() {
+        return Settings.canDrawOverlays(this) && actionOverlay != null;
     }
 
     private void serve() {
@@ -302,6 +334,10 @@ public class FindPhoneService extends Service {
             final String arg = m.group(1).trim();
             if (!arg.isEmpty()) {
                 handler.post(() -> {
+                    if (!canLaunchFromBackground()) {
+                        postActionNotification("Разреши «Поверх других окон» — иначе Android не даёт открывать приложения со Станции.");
+                        return;
+                    }
                     String result = PhoneActions.openTarget(this, "канал " + arg);
                     if (result.startsWith("Не ")) postActionNotification(result);
                 });
@@ -313,6 +349,10 @@ public class FindPhoneService extends Service {
             final String arg = m.group(1).trim();
             if (!arg.isEmpty() && !arg.toLowerCase(Locale.forLanguageTag("ru")).contains("телефон")) {
                 handler.post(() -> {
+                    if (!canLaunchFromBackground()) {
+                        postActionNotification("Разреши «Поверх других окон» — иначе Android не даёт звонить со Станции.");
+                        return;
+                    }
                     String result = PhoneActions.handleLocal(this, "позвони " + arg);
                     if (result != null && (result.startsWith("Нужно") || result.startsWith("Контакт не найден"))) {
                         postActionNotification(result);
@@ -326,6 +366,10 @@ public class FindPhoneService extends Service {
             final String arg = m.group(1).trim();
             if (!arg.isEmpty()) {
                 handler.post(() -> {
+                    if (!canLaunchFromBackground()) {
+                        postActionNotification("Разреши «Поверх других окон» — иначе Android не даёт открывать приложения со Станции.");
+                        return;
+                    }
                     String result = PhoneActions.openTarget(this, arg);
                     if (result.startsWith("Не ")) postActionNotification(result);
                 });
@@ -337,6 +381,10 @@ public class FindPhoneService extends Service {
             final String arg = m.group(1).trim();
             if (!arg.isEmpty()) {
                 handler.post(() -> {
+                    if (!canLaunchFromBackground()) {
+                        postActionNotification("Разреши «Поверх других окон» — иначе Android не даёт открывать приложения со Станции.");
+                        return;
+                    }
                     String result = PhoneActions.openTarget(this, arg);
                     if (result.startsWith("Не ")) postActionNotification(result);
                 });
@@ -359,6 +407,10 @@ public class FindPhoneService extends Service {
             handler.post(() -> postActionNotification(arg));
         } else if ("open".equals(action)) {
             handler.post(() -> {
+                if (!canLaunchFromBackground()) {
+                    postActionNotification("Разреши «Поверх других окон» — иначе Android не даёт открывать приложения со Станции.");
+                    return;
+                }
                 String result = PhoneActions.openTarget(this, arg);
                 if (result.startsWith("Не ")) postActionNotification(result);
             });
@@ -503,6 +555,10 @@ public class FindPhoneService extends Service {
         if (actionTts != null) {
             try { actionTts.shutdown(); } catch (Exception ignored) {}
             actionTts = null;
+        }
+        if (actionOverlay != null && actionWindowManager != null) {
+            try { actionWindowManager.removeView(actionOverlay); } catch (Exception ignored) {}
+            actionOverlay = null;
         }
         getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("find_server_running", false).apply();
         super.onDestroy();
