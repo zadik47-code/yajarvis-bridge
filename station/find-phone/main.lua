@@ -47,65 +47,74 @@ local triggers = {
     ["позвони на телефон"] = true,
 }
 
+local function handle_command(text)
+    if triggers[text] then
+        return find_phone()
+    end
+
+    local arg = text:match("^скажи на телефоне%s+(.+)$")
+        or text:match("^скажи в телефоне%s+(.+)$")
+    if arg then
+        return "Передал на телефон."
+    end
+
+    arg = text:match("^покажи уведомление%s+(.+)$")
+        or text:match("^покажи на телефоне уведомление%s+(.+)$")
+    if arg then
+        return "Покажу уведомление."
+    end
+
+    arg = text:match("^открой на телефоне%s+(.+)$")
+        or text:match("^открой в телефоне%s+(.+)$")
+    if arg then
+        return "Открываю на телефоне."
+    end
+    arg = text:match("^открой приложение%s+(.+)$")
+        or text:match("^запусти приложение%s+(.+)$")
+    if arg then
+        return "Открываю приложение."
+    end
+
+    arg = text:match("^открой канал%s+(.+)$")
+        or text:match("^открой ютуб канал%s+(.+)$")
+        or text:match("^открой youtube канал%s+(.+)$")
+    if arg then
+        return "Открываю канал."
+    end
+
+    arg = text:match("^позвони на телефоне%s+(.+)$")
+        or text:match("^позвони в телефоне%s+(.+)$")
+        or text:match("^позвони%s+(.+)$")
+        or text:match("^набери%s+(.+)$")
+    if arg and not arg:find("телефон", 1, true) then
+        return "Звоню."
+    end
+
+
+    arg = text:match("^открой%s+(.+)$") or text:match("^запусти%s+(.+)$")
+    if arg then
+        return "Открываю."
+    end
+
+    if text == "включи фонарик" or text == "включи фонарик на телефоне" then
+        return "Включаю фонарик."
+    end
+    if text == "выключи фонарик" or text == "выключи фонарик на телефоне" then
+        return "Выключаю фонарик."
+    end
+    return nil
+end
+
 return {
     init = function()
         jarvis.status("Готов выполнять команды телефона")
     end,
-    command = function(text)
-        if triggers[text] then
-            return find_phone()
+    command = handle_command,
+    voice_command = function(req)
+        local answer = handle_command(tostring(req.text or ""))
+        if answer == nil then
+            return { status = "declined" }
         end
-
-        local arg = text:match("^скажи на телефоне%s+(.+)$")
-            or text:match("^скажи в телефоне%s+(.+)$")
-        if arg then
-            return "Передал на телефон."
-        end
-
-        arg = text:match("^покажи уведомление%s+(.+)$")
-            or text:match("^покажи на телефоне уведомление%s+(.+)$")
-        if arg then
-            return "Покажу уведомление."
-        end
-
-        arg = text:match("^открой на телефоне%s+(.+)$")
-            or text:match("^открой в телефоне%s+(.+)$")
-        if arg then
-            return "Открываю на телефоне."
-        end
-        arg = text:match("^открой приложение%s+(.+)$")
-            or text:match("^запусти приложение%s+(.+)$")
-        if arg then
-            return "Открываю приложение."
-        end
-
-        arg = text:match("^открой канал%s+(.+)$")
-            or text:match("^открой ютуб канал%s+(.+)$")
-            or text:match("^открой youtube канал%s+(.+)$")
-        if arg then
-            return "Открываю канал."
-        end
-
-        arg = text:match("^позвони на телефоне%s+(.+)$")
-            or text:match("^позвони в телефоне%s+(.+)$")
-            or text:match("^позвони%s+(.+)$")
-            or text:match("^набери%s+(.+)$")
-        if arg and not arg:find("телефон", 1, true) then
-            return "Звоню."
-        end
-
-
-        arg = text:match("^открой%s+(.+)$") or text:match("^запусти%s+(.+)$")
-        if arg then
-            return "Открываю."
-        end
-
-        if text == "включи фонарик" or text == "включи фонарик на телефоне" then
-            return "Включаю фонарик."
-        end
-        if text == "выключи фонарик" or text == "выключи фонарик на телефоне" then
-            return "Выключаю фонарик."
-        end
-        return nil
+        return { status = "handled", answer = answer }
     end,
 }
