@@ -7,6 +7,11 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.database.Cursor;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
+import android.os.BatteryManager;
+import android.os.Environment;
+import android.os.StatFs;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.net.Uri;
@@ -108,6 +113,9 @@ final class PhoneActions {
             } catch (Exception e) {
                 return "На телефоне нет приложения часов.";
             }
+        }
+        if (n.equals("статус") || n.equals("статус телефона") || n.equals("мой статус")) {
+            return phoneStatus(context);
         }
         if (n.startsWith("открой ") || n.startsWith("запусти ")) {
             String target = n.substring(n.indexOf(' ') + 1).trim();
@@ -296,6 +304,48 @@ final class PhoneActions {
             return firstLaunch(context, "com.vkontakte.android", "com.vk.android");
         }
         return findAppByLabel(context, t);
+    }
+
+    static String phoneStatus(Context context) {
+        StringBuilder sb = new StringBuilder();
+        try {
+            BatteryManager bm = (BatteryManager) context.getSystemService(Context.BATTERY_SERVICE);
+            if (bm != null) {
+                int level = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+                if (level >= 0) {
+                    sb.append("Заряд ").append(level).append("%");
+                    if (bm.isCharging()) sb.append(", заряжается");
+                    sb.append(". ");
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        try {
+            ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            NetworkCapabilities caps = cm == null ? null : cm.getNetworkCapabilities(cm.getActiveNetwork());
+            if (caps != null) {
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) sb.append("VPN включён. ");
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) sb.append("Wi-Fi. ");
+                else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) sb.append("Мобильный интернет. ");
+                sb.append(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) ? "Интернет есть. " : "Интернета нет. ");
+            } else {
+                sb.append("Сети нет. ");
+            }
+        } catch (Exception ignored) {
+        }
+        try {
+            boolean on = context.getSharedPreferences(JarvisWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE)
+                    .getBoolean("find_server_running", false);
+            sb.append("Служба поиска ").append(on ? "включена. " : "выключена. ");
+        } catch (Exception ignored) {
+        }
+        try {
+            StatFs st = new StatFs(Environment.getDataDirectory().getPath());
+            long gb = st.getAvailableBytes() / 1_000_000_000L;
+            sb.append("Свободно ").append(gb).append(" ГБ.");
+        } catch (Exception ignored) {
+        }
+        return sb.toString().trim();
     }
 
     static boolean canOpenApp(Context context, String target) {

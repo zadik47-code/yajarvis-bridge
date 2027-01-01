@@ -314,6 +314,10 @@ public class FindPhoneService extends Service {
                 .replaceAll("[^a-zа-я0-9 ]", " ")
                 .replaceAll("\\s+", " ")
                 .trim();
+        if (n.equals("статус") || n.equals("статус телефона") || n.equals("мой статус")) {
+            handler.post(this::sendPhoneStatus);
+            return true;
+        }
         if (n.contains("включи фонарик") || (n.contains("фонарик") && n.contains("включ"))) {
             handler.post(() -> {
                 String result = PhoneActions.setTorch(this, true);
@@ -436,6 +440,23 @@ public class FindPhoneService extends Service {
             }
         }
         return false;
+    }
+
+    private void sendPhoneStatus() {
+        new Thread(() -> {
+            try {
+                SharedPreferences prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                String base = prefs.getString("base_url", "");
+                String cookie = prefs.getString("cookie", "");
+                if (base.isEmpty() || cookie.isEmpty()) return;
+                String status = PhoneActions.phoneStatus(this);
+                if (status.isEmpty()) return;
+                JarvisApi.post(base, prefs.getString("basic_user", "jarvis"),
+                        prefs.getString("basic_pass", ""), cookie, "/api/say",
+                        new JSONObject().put("text", "скажи статус: " + status).put("speak", true));
+            } catch (Exception ignored) {
+            }
+        }, "jarvis-status-upload").start();
     }
 
     private void processMarker(String marker) {

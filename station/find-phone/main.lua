@@ -48,6 +48,14 @@ local triggers = {
 }
 
 local function handle_command(text)
+    if text == "статус" or text == "статус телефона" or text == "мой статус" then
+        return "Проверяю статус."
+    end
+    local status = text:match("^скажи статус[%s:%-—]+(.+)$")
+        or text:match("^скажи статус%s+(.+)$")
+    if status then
+        return status
+    end
     if triggers[text] then
         return find_phone()
     end
