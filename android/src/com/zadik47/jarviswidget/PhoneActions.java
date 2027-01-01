@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.database.Cursor;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
@@ -21,6 +22,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -108,7 +110,10 @@ final class PhoneActions {
             }
         }
         if (n.startsWith("открой ") || n.startsWith("запусти ")) {
-            return openTarget(context, n.substring(n.indexOf(' ') + 1).trim());
+            String target = n.substring(n.indexOf(' ') + 1).trim();
+            target = target.replaceFirst("^(на|в)\\s+телефоне\\s+", "");
+            target = target.replaceFirst("^(?:приложение|app)\\s+", "");
+            return openTarget(context, target);
         }
         if (n.contains("фонарик") || n.contains("вспышк")) {
             boolean on = !(n.startsWith("выключ") || n.startsWith("отключ") || n.startsWith("погас"));
@@ -120,6 +125,8 @@ final class PhoneActions {
     static String openTarget(Context context, String target) {
         if (target == null) target = "";
         String t = target.trim().toLowerCase(Locale.forLanguageTag("ru"));
+        t = t.replaceFirst("^(на|в)\\s+телефоне\\s+", "");
+        t = t.replaceFirst("^(?:приложение|app)\\s+", "");
         if (t.startsWith("канал ") || t.startsWith("@")) {
             String query = t.startsWith("@") ? t.substring(1).trim() : t.substring(t.indexOf(' ') + 1).trim();
             if (query.isEmpty()) return "Не знаю, какой канал открыть.";
@@ -160,17 +167,45 @@ final class PhoneActions {
             } else if (t.contains("настрой") || t.contains("settings")) {
                 intent = new Intent(Settings.ACTION_SETTINGS);
                 label = "настройки";
+            } else if (t.contains("госуслуг")) {
+                intent = context.getPackageManager().getLaunchIntentForPackage("ru.rostel");
+                label = "Госуслуги";
             } else if (t.contains("телефон") || t.contains("dialer") || t.contains("звон")) {
                 intent = new Intent(Intent.ACTION_DIAL);
                 label = "набор номера";
             } else {
-                return "Не знаю, что открыть: " + target;
+                intent = findAppByLabel(context, t);
+                label = "приложение";
+                if (intent == null) return "Не знаю, что открыть: " + target;
             }
             if (intent == null) return "Приложение не найдено.";
             start(context, intent);
             return "Открываю " + label + ".";
         } catch (Exception e) {
             return "Не удалось открыть " + label + ".";
+        }
+    }
+
+    private static Intent findAppByLabel(Context context, String query) {
+        String q = normalizeName(query);
+        if (q.length() < 2) return null;
+        try {
+            Intent main = new Intent(Intent.ACTION_MAIN);
+            main.addCategory(Intent.CATEGORY_LAUNCHER);
+            List<ResolveInfo> apps = context.getPackageManager().queryIntentActivities(main, 0);
+            Intent fallback = null;
+            for (ResolveInfo ri : apps) {
+                if (ri.activityInfo == null) continue;
+                String label = String.valueOf(ri.loadLabel(context.getPackageManager()));
+                String n = normalizeName(label);
+                Intent launch = context.getPackageManager().getLaunchIntentForPackage(ri.activityInfo.packageName);
+                if (launch == null) continue;
+                if (n.equals(q) || stem(n).equals(stem(q))) return launch;
+                if (fallback == null && (n.contains(q) || q.contains(n))) fallback = launch;
+            }
+            return fallback;
+        } catch (Exception e) {
+            return null;
         }
     }
 
