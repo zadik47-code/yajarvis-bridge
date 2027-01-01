@@ -9,10 +9,18 @@ import android.database.Cursor;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.AlarmClock;
 import android.provider.ContactsContract;
 import android.provider.Settings;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -22,6 +30,9 @@ final class PhoneActions {
     private static final Pattern PHONE = Pattern.compile("(\\+?[0-9][0-9\\-() ]{4,})");
     private static final Pattern ALARM = Pattern.compile("(\\d{1,2})(?:[:. ](\\d{2}))?");
     private static final Pattern TIMER = Pattern.compile("(\\d+)\\s*(сек|секунд|сек\\.|мин|минут|час|часов)");
+    private static final Pattern CHANNEL_RESULT = Pattern.compile(
+            "\"channelRenderer\":\\{\"channelId\":\"([^\"]+)\".*?\"title\":\\{\"simpleText\":\"([^\"]+)\"",
+            Pattern.DOTALL);
 
     private PhoneActions() {}
 
@@ -52,11 +63,13 @@ final class PhoneActions {
                 shownName = contact.name;
             }
             try {
-                Intent i = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number)));
+                boolean direct = context.checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED;
+                Intent i = new Intent(direct ? Intent.ACTION_CALL : Intent.ACTION_DIAL,
+                        Uri.parse("tel:" + Uri.encode(number)));
                 start(context, i);
-                return "Набираю " + shownName + ".";
+                return (direct ? "Звоню " : "Набираю ") + shownName + ".";
             } catch (Exception e) {
-                return "Не удалось открыть набор номера.";
+                return "Не удалось позвонить.";
             }
         }
         if (n.startsWith("будильник ") || n.startsWith("поставь будильник ")) {
@@ -107,6 +120,26 @@ final class PhoneActions {
     static String openTarget(Context context, String target) {
         if (target == null) target = "";
         String t = target.trim().toLowerCase(Locale.forLanguageTag("ru"));
+        if (t.startsWith("канал ") || t.startsWith("@")) {
+            String query = t.startsWith("@") ? t.substring(1).trim() : t.substring(t.indexOf(' ') + 1).trim();
+            if (query.isEmpty()) return "Не знаю, какой канал открыть.";
+            if (t.startsWith("@")) {
+                openYouTubeUrl(context, "https://www.youtube.com/" + t);
+                return "Открываю канал.";
+            }
+            if (query.matches(".*(shimor|shumor|шимор|шимора|шиморо).*")) {
+                openYouTubeUrl(context, "https://www.youtube.com/@shimoroshow");
+                return "Открываю канал SHIMOROSHOW.";
+            }
+            resolveChannelAndOpen(context, query);
+            return "Ищу канал на YouTube…";
+        }
+        if (t.startsWith("видео ")) {
+            String query = t.substring(t.indexOf(' ') + 1).trim();
+            if (query.isEmpty()) return "Не знаю, какое видео открыть.";
+            openYouTubeSearch(context, query);
+            return "Ищу видео на YouTube…";
+        }
         Intent intent = null;
         String label = "ссылку";
         try {
@@ -114,21 +147,6 @@ final class PhoneActions {
                 intent = new Intent(Intent.ACTION_VIEW, Uri.parse(t));
             } else if (t.startsWith("www.") || (t.contains(".") && !t.contains(" "))) {
                 intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + t));
-            } else if (t.startsWith("канал ") || t.startsWith("видео ") || t.startsWith("@")) {
-                String query = t.startsWith("@") ? t.substring(1).trim() : t.substring(t.indexOf(' ') + 1).trim();
-                String url;
-                if (t.startsWith("канал ") && query.matches(".*(shimor|shumor|шимор|шимора|шиморо|шиморо шоу).*")) {
-                    url = "https://www.youtube.com/@shimoroshow";
-                    label = "канал SHIMOROSHOW";
-                } else {
-                    url = "https://www.youtube.com/results?search_query=" + Uri.encode(query)
-                            + (t.startsWith("канал ") ? "&sp=EgIQAg%3D%3D" : "");
-                    label = "YouTube";
-                }
-                intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                if (context.getPackageManager().getLaunchIntentForPackage("com.google.android.youtube") != null) {
-                    intent.setPackage("com.google.android.youtube");
-                }
             } else if (t.contains("youtube") || t.contains("ютуб")) {
                 intent = context.getPackageManager().getLaunchIntentForPackage("com.google.android.youtube");
                 label = "YouTube";
@@ -153,6 +171,66 @@ final class PhoneActions {
             return "Открываю " + label + ".";
         } catch (Exception e) {
             return "Не удалось открыть " + label + ".";
+        }
+    }
+
+    private static void openYouTubeUrl(Context context, String url) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            if (context.getPackageManager().getLaunchIntentForPackage("com.google.android.youtube") != null) {
+                intent.setPackage("com.google.android.youtube");
+            }
+            start(context, intent);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static void openYouTubeSearch(Context context, String query) {
+        openYouTubeUrl(context, "https://www.youtube.com/results?search_query=" + Uri.encode(query));
+    }
+
+    private static void resolveChannelAndOpen(Context context, String query) {
+        new Thread(() -> {
+            String channelUrl = null;
+            try {
+                String url = "https://www.youtube.com/results?search_query="
+                        + URLEncoder.encode(query, "UTF-8")
+                        + "&sp=EgIQAg%3D%3D&hl=ru&gl=RU";
+                HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+                conn.setConnectTimeout(5000);
+                conn.setReadTimeout(7000);
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36");
+                conn.setRequestProperty("Accept-Language", "ru-RU,ru;q=0.9,en;q=0.8");
+                conn.setRequestProperty("Cookie", "CONSENT=YES+cb.20210328-17-p0.en+FX+678; SOCS=CAI");
+                if (conn.getResponseCode() == 200) {
+                    String html = readAll(conn.getInputStream());
+                    Matcher m = CHANNEL_RESULT.matcher(html);
+                    if (m.find()) {
+                        channelUrl = "https://www.youtube.com/channel/" + m.group(1);
+                    }
+                }
+                conn.disconnect();
+            } catch (Exception ignored) {
+            }
+            final String opened = channelUrl;
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (opened != null) openYouTubeUrl(context, opened);
+                else openYouTubeSearch(context, query);
+            });
+        }, "jarvis-youtube-channel").start();
+    }
+
+    private static String readAll(InputStream input) throws Exception {
+        try (InputStream in = input; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int n;
+            int total = 0;
+            while ((n = in.read(buffer)) != -1) {
+                total += n;
+                if (total > 3 * 1024 * 1024) break;
+                out.write(buffer, 0, n);
+            }
+            return out.toString(StandardCharsets.UTF_8.name());
         }
     }
 

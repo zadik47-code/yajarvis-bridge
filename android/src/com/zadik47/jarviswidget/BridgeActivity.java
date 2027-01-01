@@ -1010,11 +1010,21 @@ public class BridgeActivity extends Activity {
     }
 
     private void send(String text) {
-        if (needsContacts(text)
-                && checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
-            pendingContactsText = text;
-            requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, 54);
-            return;
+        String n = text == null ? "" : text.toLowerCase(Locale.forLanguageTag("ru")).replace('ё', 'е').trim();
+        if ((n.startsWith("позвони ") || n.startsWith("набери ")) && !n.contains("на телефон")) {
+            java.util.ArrayList<String> missing = new java.util.ArrayList<>();
+            if (needsContacts(text)
+                    && checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                missing.add(Manifest.permission.READ_CONTACTS);
+            }
+            if (checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
+                missing.add(Manifest.permission.CALL_PHONE);
+            }
+            if (!missing.isEmpty()) {
+                pendingContactsText = text;
+                requestPermissions(missing.toArray(new String[0]), 54);
+                return;
+            }
         }
         String local = PhoneActions.handleLocal(this, text);
         if (local != null) {

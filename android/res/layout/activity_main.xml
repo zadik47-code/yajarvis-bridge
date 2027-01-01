@@ -217,7 +217,7 @@
             android:layout_marginTop="8dp"
             android:background="@drawable/btn_bg"
             android:padding="14dp"
-            android:text="Разрешить контакты для звонков"
+            android:text="Разрешить контакты и звонки"
             android:textAllCaps="false"
             android:textColor="#F47A2E"
             android:textSize="15sp" />

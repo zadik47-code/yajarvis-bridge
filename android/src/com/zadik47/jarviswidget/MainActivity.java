@@ -155,10 +155,11 @@ public class MainActivity extends Activity {
 
     private void requestContacts() {
         if (Build.VERSION.SDK_INT >= 23
-                && checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, 54);
+                && (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED
+                || checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED)) {
+            requestPermissions(new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE}, 54);
         } else {
-            Toast.makeText(this, "Доступ к контактам уже есть.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Доступ к контактам и звонкам уже есть.", Toast.LENGTH_SHORT).show();
         }
     }
 
