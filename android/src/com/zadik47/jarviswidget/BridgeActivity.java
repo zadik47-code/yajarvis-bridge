@@ -29,8 +29,8 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
-import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import org.json.JSONObject;
@@ -374,6 +374,27 @@ public class BridgeActivity extends Activity {
         }
     }
 
+    private void sendElevenKeyToStation(String key) {
+        Toast.makeText(this, "Отправляю ключ на Станцию…", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            String error = null;
+            try {
+                String base = prefs.getString("base_url", "");
+                String cookie = prefs.getString("cookie", "");
+                if (base.isEmpty() || cookie.isEmpty()) throw new Exception("Сначала войди в панель");
+                JarvisApi.put(base, prefs.getString("basic_user", "jarvis"),
+                        prefs.getString("basic_pass", ""), cookie, "/api/keys",
+                        new JSONObject().put("elevenlabs", key));
+            } catch (Exception e) {
+                error = e.getMessage();
+            }
+            final String err = error;
+            runOnUiThread(() -> Toast.makeText(this,
+                    err == null ? "Ключ ElevenLabs отправлен на Станцию." : "Не удалось: " + err,
+                    Toast.LENGTH_LONG).show());
+        }, "jarvis-eleven-upload").start();
+    }
+
     private void showElevenKeyDialog() {
         final EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
@@ -381,10 +402,30 @@ public class BridgeActivity extends Activity {
         input.setText(prefs.getString("eleven_api_key", ""));
         int pad = dp(16);
         input.setPadding(pad, pad, pad, pad);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(input);
+        Button copyButton = new Button(this);
+        copyButton.setText("Скопировать ключ");
+        copyButton.setAllCaps(false);
+        box.addView(copyButton);
+        copyButton.setOnClickListener(v -> {
+            String key = input.getText().toString().trim();
+            if (key.isEmpty()) {
+                Toast.makeText(this, "Ключ пустой", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(ClipData.newPlainText("ElevenLabs API key", key));
+                Toast.makeText(this, "Ключ скопирован.", Toast.LENGTH_SHORT).show();
+            }
+        });
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("ElevenLabs API-ключ")
                 .setMessage("Ключ хранится только на этом телефоне. Вставь его из ElevenLabs → Profile → API Keys.")
-                .setView(input)
+                .setView(box)
                 .setPositiveButton("Далее", (d, which) -> {
                     String key = input.getText().toString().trim();
                     if (key.isEmpty()) {
@@ -394,17 +435,13 @@ public class BridgeActivity extends Activity {
                     prefs.edit().putString("eleven_api_key", key).apply();
                     fetchElevenVoices(key);
                 })
-                .setNeutralButton("Скопировать ключ", (d, which) -> {
+                .setNeutralButton("На Станцию", (d, which) -> {
                     String key = input.getText().toString().trim();
                     if (key.isEmpty()) {
                         Toast.makeText(this, "Ключ пустой", Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                    if (cm != null) {
-                        cm.setPrimaryClip(ClipData.newPlainText("ElevenLabs API key", key));
-                        Toast.makeText(this, "Ключ скопирован. Вставь его в панели YaJarvis → Подключения → ElevenLabs.", Toast.LENGTH_LONG).show();
-                    }
+                    sendElevenKeyToStation(key);
                 })
                 .setNegativeButton("Отмена", null)
                 .create();

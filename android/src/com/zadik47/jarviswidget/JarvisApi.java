@@ -85,6 +85,28 @@ final class JarvisApi {
         }
     }
 
+    static String put(String baseUrl, String user, String password, String cookie, String path, JSONObject body) throws Exception {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(baseUrl + path).openConnection();
+            conn.setConnectTimeout(TIMEOUT_MS);
+            conn.setReadTimeout(20000);
+            conn.setUseCaches(false);
+            conn.setInstanceFollowRedirects(false);
+            conn.setRequestMethod("PUT");
+            conn.setDoOutput(true);
+            applyHeaders(conn, user, password, cookie);
+            conn.setRequestProperty("Content-Type", "application/json");
+            byte[] bytes = (body == null ? new JSONObject() : body).toString().getBytes(StandardCharsets.UTF_8);
+            try (OutputStream out = conn.getOutputStream()) { out.write(bytes); }
+            int code = conn.getResponseCode();
+            if (code == 200) return readAll(conn.getInputStream());
+            throw new IOException(errorText(conn, code));
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
     static String post(String baseUrl, String user, String password, String cookie, String path, JSONObject body) throws Exception {
         return postWithTimeout(baseUrl, user, password, cookie, path, body, TIMEOUT_MS, TIMEOUT_MS);
     }
