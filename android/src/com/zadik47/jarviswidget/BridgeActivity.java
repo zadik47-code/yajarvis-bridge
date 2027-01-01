@@ -756,6 +756,7 @@ public class BridgeActivity extends Activity {
             ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
             String text = (matches != null && !matches.isEmpty()) ? matches.get(0) : "";
             if (text.isEmpty()) text = lastPartial;
+            text = SpeechDictionary.applyHotwords(prefs, text);
             lastPartial = "";
             if (!text.isEmpty()) {
                 dictation = join(dictation, text);
@@ -882,7 +883,7 @@ public class BridgeActivity extends Activity {
         executor.execute(() -> {
             try {
                 String text = YandexApi.recognize(key, audio);
-                final String recognized = text == null ? "" : text.trim();
+                final String recognized = text == null ? "" : SpeechDictionary.applyHotwords(prefs, text.trim());
                 runOnUiThread(() -> {
                     if (recognized.isEmpty()) {
                         setStatus("Не расслышал", COLOR_BAD);
@@ -1000,6 +1001,14 @@ public class BridgeActivity extends Activity {
     }
 
     private void send(String text) {
+        String local = PhoneActions.handleLocal(this, text);
+        if (local != null) {
+            addBubble(true, text);
+            addBubble(false, local);
+            setStatus("Готово", COLOR_IDLE);
+            if (speakToggle.isChecked()) speakPhone(local);
+            return;
+        }
         addBubble(true, text);
         setStatus("Джарвис думает…", COLOR_ACTIVE);
         final boolean speakOnStation = stationSpeakToggle.isChecked();
@@ -1032,10 +1041,11 @@ public class BridgeActivity extends Activity {
     }
 
     private void speakPhone(String text) {
+        String spoken = SpeechDictionary.applyPronunciations(prefs, text);
         String provider = prefs.getString("phone_voice_provider", "android");
-        if ("elevenlabs".equals(provider) && speakWithElevenLabs(text)) return;
-        if ("yandex".equals(provider) && speakWithYandex(text)) return;
-        if (tts != null) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis");
+        if ("elevenlabs".equals(provider) && speakWithElevenLabs(spoken)) return;
+        if ("yandex".equals(provider) && speakWithYandex(spoken)) return;
+        if (tts != null) tts.speak(spoken, TextToSpeech.QUEUE_FLUSH, null, "jarvis");
     }
 
     private void addBubble(boolean me, String text) {

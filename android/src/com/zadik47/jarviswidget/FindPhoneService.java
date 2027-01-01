@@ -20,6 +20,7 @@ import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.Settings;
+import android.speech.tts.TextToSpeech;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -49,6 +50,8 @@ public class FindPhoneService extends Service {
     private PowerManager.WakeLock wakeLock;
     private Thread journalThread;
     private long lastJournalId = -1;
+    private TextToSpeech actionTts;
+    private boolean actionTtsReady = false;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     public static String ensureToken(SharedPreferences prefs) {
@@ -70,6 +73,16 @@ public class FindPhoneService extends Service {
         SharedPreferences prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         ensureToken(prefs);
         createChannel();
+        createActionChannel();
+        actionTts = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS && actionTts != null) {
+                try {
+                    actionTts.setLanguage(new Locale("ru", "RU"));
+                    actionTtsReady = true;
+                } catch (Exception ignored) {
+                }
+            }
+        });
         startForeground(NOTIFICATION_ID, buildNotification());
         prefs.edit().putBoolean("find_server_running", true).apply();
         try {
@@ -97,6 +110,15 @@ public class FindPhoneService extends Service {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Jarvis Bridge: поиск телефона", NotificationManager.IMPORTANCE_LOW);
             channel.setDescription("Локальная служба, которая звонит на телефон по команде со Станции");
+            nm.createNotificationChannel(channel);
+        }
+    }
+
+    private void createActionChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            NotificationChannel channel = new NotificationChannel("jarvis_phone_actions", "Jarvis: сообщения на телефон", NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription("Команды со Станции: сказать, показать уведомление, открыть ссылку");
             nm.createNotificationChannel(channel);
         }
     }
@@ -192,10 +214,14 @@ public class FindPhoneService extends Service {
                             if (item == null) continue;
                             long id = item.optLong("id", -1);
                             if (id < 0) continue;
-                            if (!baseline && id > lastJournalId
-                                    && (isFindCommand(item.optString("text", ""))
-                                    || isFindCommand(item.optString("answer", "")))) {
-                                found = true;
+                            if (!baseline && id > lastJournalId) {
+                                String answer = item.optString("answer", "");
+                                if (answer.startsWith("JB|")) {
+                                    processMarker(answer);
+                                } else if (isFindCommand(item.optString("text", ""))
+                                        || isFindCommand(answer)) {
+                                    found = true;
+                                }
                             }
                             if (id > maxId) maxId = id;
                         }
@@ -226,6 +252,63 @@ public class FindPhoneService extends Service {
                 || n.contains("найди мой телефон")
                 || n.contains("где телефон")
                 || n.contains("поищи телефон");
+    }
+
+    private void processMarker(String marker) {
+        String[] parts = marker.split("\\|", 3);
+        if (parts.length < 2) return;
+        String action = parts.length > 1 ? parts[1] : "";
+        String arg = parts.length > 2 ? parts[2] : "";
+        if ("find".equals(action)) {
+            handler.post(this::ringPhone);
+        } else if ("say".equals(action)) {
+            handler.post(() -> sayOnPhone(arg));
+        } else if ("notify".equals(action)) {
+            handler.post(() -> postActionNotification(arg));
+        } else if ("open".equals(action)) {
+            handler.post(() -> {
+                String result = PhoneActions.openTarget(this, arg);
+                if (result.startsWith("Не ")) postActionNotification(result);
+            });
+        } else if ("flash".equals(action)) {
+            handler.post(() -> {
+                String result = PhoneActions.setTorch(this, !"off".equals(arg));
+                if (result.startsWith("Нет " ) || result.startsWith("Не ")) postActionNotification(result);
+            });
+        }
+    }
+
+    private void sayOnPhone(String text) {
+        if (text == null || text.trim().isEmpty()) return;
+        if (actionTtsReady && actionTts != null) {
+            actionTts.speak(text.trim(), TextToSpeech.QUEUE_FLUSH, null, "jarvis_phone_say");
+        } else {
+            postActionNotification(text.trim());
+        }
+    }
+
+    private void postActionNotification(String text) {
+        if (text == null || text.trim().isEmpty()) return;
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        Notification.Builder builder = Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(this, "jarvis_phone_actions")
+                : new Notification.Builder(this);
+        Intent open = new Intent(this, BridgeActivity.class);
+        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pi = PendingIntent.getActivity(this, 45, open,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        builder.setSmallIcon(R.drawable.ic_tile)
+                .setContentTitle("Jarvis")
+                .setContentText(text.trim())
+                .setStyle(new Notification.BigTextStyle().bigText(text.trim()))
+                .setContentIntent(pi)
+                .setAutoCancel(true)
+                .setPriority(Notification.PRIORITY_HIGH);
+        try {
+            nm.notify(4103, builder.build());
+        } catch (Exception ignored) {
+        }
     }
 
     private String queryParam(String path, String key) {
@@ -300,7 +383,6 @@ public class FindPhoneService extends Service {
     }
 
     private void stopRinging() {
-        handler.removeCallbacksAndMessages(null);
         if (ringPlayer != null) {
             try { ringPlayer.stop(); } catch (Exception ignored) {}
             try { ringPlayer.release(); } catch (Exception ignored) {}
@@ -325,6 +407,10 @@ public class FindPhoneService extends Service {
         if (wakeLock != null) {
             try { if (wakeLock.isHeld()) wakeLock.release(); } catch (Exception ignored) {}
             wakeLock = null;
+        }
+        if (actionTts != null) {
+            try { actionTts.shutdown(); } catch (Exception ignored) {}
+            actionTts = null;
         }
         getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("find_server_running", false).apply();
         super.onDestroy();

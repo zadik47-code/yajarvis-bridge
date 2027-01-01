@@ -179,6 +179,61 @@
             android:textIsSelectable="true" />
 
         <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="26dp"
+            android:text="Проверка и словарь"
+            android:textColor="#E6E6E6"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/diagnostics_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/btn_bg"
+            android:padding="14dp"
+            android:text="Проверить панель, Yandex и ElevenLabs"
+            android:textAllCaps="false"
+            android:textColor="#F47A2E"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/dictionary_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/btn_bg"
+            android:padding="14dp"
+            android:text="Словарь и произношения"
+            android:textAllCaps="false"
+            android:textColor="#F47A2E"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/camera_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/btn_bg"
+            android:padding="14dp"
+            android:text="Разрешить камеру для фонарика"
+            android:textAllCaps="false"
+            android:textColor="#F47A2E"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/diagnostics_info"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:lineSpacingExtra="2dp"
+            android:text=""
+            android:textColor="#B8B8B8"
+            android:textSize="13sp"
+            android:textIsSelectable="true" />
+
+        <TextView
             android:id="@+id/status_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

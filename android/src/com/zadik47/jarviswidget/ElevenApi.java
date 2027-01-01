@@ -92,9 +92,37 @@ final class ElevenApi {
             if (err != null) body = new String(readAll(err), StandardCharsets.UTF_8);
         } catch (Exception ignored) {
         }
-        if (code == 401) return "Неверный API-ключ ElevenLabs";
+        if (code == 401) {
+            try {
+                JSONObject obj = new JSONObject(body);
+                JSONObject detail = obj.optJSONObject("detail");
+                if (detail != null) {
+                    String msg = detail.optString("message", "");
+                    String status = detail.optString("status", "");
+                    if (status.contains("missing_permissions") || msg.contains("voices_read")
+                            || msg.contains("permission")) {
+                        return "Ключ верный, но не хватает прав. Включи Voices (Read) и Text to Speech.";
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+            return "Неверный API-ключ ElevenLabs";
+        }
         if (code == 429) return "Лимит ElevenLabs исчерпан";
         if (code == 422) return "ElevenLabs отклонил параметры запроса";
+        if (code == 400) {
+            try {
+                JSONObject obj = new JSONObject(body);
+                JSONObject detail = obj.optJSONObject("detail");
+                if (detail != null) {
+                    String msg = detail.optString("message", "");
+                    if (msg.contains("51") || msg.contains("characters")) {
+                        return "Ключ ElevenLabs неполный. Он должен быть 51 символ.";
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
         try {
             JSONObject obj = new JSONObject(body);
             if (obj.has("detail")) return "ElevenLabs: " + obj.optString("detail");

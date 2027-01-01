@@ -2,6 +2,7 @@ package com.zadik47.jarviswidget;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Context;
@@ -14,6 +15,7 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -22,6 +24,7 @@ import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -35,8 +38,12 @@ public class MainActivity extends Activity {
     private Button loginButton;
     private Button floatingButton;
     private Button findButton;
+    private Button diagnosticsButton;
+    private Button dictionaryButton;
+    private Button cameraButton;
     private TextView statusText;
     private TextView backgroundInfo;
+    private TextView diagnosticsInfo;
     private SharedPreferences prefs;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
@@ -57,6 +64,10 @@ public class MainActivity extends Activity {
         floatingButton = findViewById(R.id.floating_button);
         findButton = findViewById(R.id.find_button);
         backgroundInfo = findViewById(R.id.background_info);
+        diagnosticsButton = findViewById(R.id.diagnostics_button);
+        dictionaryButton = findViewById(R.id.dictionary_button);
+        cameraButton = findViewById(R.id.camera_button);
+        diagnosticsInfo = findViewById(R.id.diagnostics_info);
 
         urlInput.setText(prefs.getString("base_url", DEFAULT_URL));
         basicUserInput.setText(prefs.getString("basic_user", "jarvis"));
@@ -71,6 +82,9 @@ public class MainActivity extends Activity {
         pinButton.setOnClickListener(v -> pinWidget());
         floatingButton.setOnClickListener(v -> toggleFloatingMic());
         findButton.setOnClickListener(v -> toggleFindPhone());
+        diagnosticsButton.setOnClickListener(v -> runDiagnostics());
+        dictionaryButton.setOnClickListener(v -> showDictionaryDialog());
+        cameraButton.setOnClickListener(v -> requestCamera());
         updateBackgroundInfo();
     }
 
@@ -105,9 +119,10 @@ public class MainActivity extends Activity {
         boolean on = prefs.getBoolean("find_server_running", false);
         if (on) {
             stopService(new Intent(this, FindPhoneService.class));
-            prefs.edit().putBoolean("find_server_running", false).apply();
+            prefs.edit().putBoolean("find_server_running", false).putBoolean("find_server_enabled", false).apply();
         } else {
             FindPhoneService.ensureToken(prefs);
+            prefs.edit().putBoolean("find_server_enabled", true).apply();
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 52);
             }
@@ -126,12 +141,120 @@ public class MainActivity extends Activity {
         StringBuilder sb = new StringBuilder();
         sb.append("Плавающий микрофон: ").append(floating ? "включён" : "выключен").append('\n');
         sb.append("Служба поиска: ").append(find ? "включена" : "выключена").append('\n');
+        sb.append("Автозапуск после перезагрузки: ").append(prefs.getBoolean("find_server_enabled", false) ? "включён" : "выключен").append('\n');
         sb.append("IP телефона: ").append(ip.isEmpty() ? "не найден — телефон не в Wi-Fi" : ip).append('\n');
         if (!token.isEmpty()) sb.append("Токен поиска: ").append(token).append('\n');
         sb.append("Чтобы станция нашла телефон, включи службу поиска, установи плагин find-phone и укажи в нём IP и токен.");
         backgroundInfo.setText(sb.toString());
         floatingButton.setText(floating ? "Выключить плавающий микрофон" : "Плавающий микрофон");
         findButton.setText(find ? "Выключить службу поиска телефона" : "Включить службу поиска телефона");
+    }
+
+    private void requestCamera() {
+        if (Build.VERSION.SDK_INT >= 23
+                && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, 53);
+        } else {
+            Toast.makeText(this, "Разрешение на камеру уже есть.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void showDictionaryDialog() {
+        final EditText hot = new EditText(this);
+        hot.setText(prefs.getString(SpeechDictionary.HOTWORDS, ""));
+        hot.setHint("я джарвис=Я Джарвис");
+        hot.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        hot.setMinLines(4);
+        hot.setPadding(dp(12), dp(12), dp(12), dp(12));
+        final EditText pron = new EditText(this);
+        pron.setText(prefs.getString(SpeechDictionary.PRONUNCIATIONS, ""));
+        pron.setHint("Джарвис=Джарвис");
+        pron.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        pron.setMinLines(4);
+        pron.setPadding(dp(12), dp(12), dp(12), dp(12));
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(18), dp(8), dp(18), dp(8));
+        TextView hotLabel = new TextView(this);
+        hotLabel.setText("Hotwords для распознавания (что=на что)");
+        box.addView(hotLabel);
+        box.addView(hot);
+        TextView pronLabel = new TextView(this);
+        pronLabel.setText("Произношение для озвучки (что=на что)");
+        box.addView(pronLabel);
+        box.addView(pron);
+        new AlertDialog.Builder(this)
+                .setTitle("Словарь и произношения")
+                .setMessage("Одна замена в строке: что=на что. Строки с # игнорируются.")
+                .setView(box)
+                .setPositiveButton("Сохранить", (d, w) -> {
+                    prefs.edit()
+                            .putString(SpeechDictionary.HOTWORDS, hot.getText().toString())
+                            .putString(SpeechDictionary.PRONUNCIATIONS, pron.getText().toString())
+                            .apply();
+                    Toast.makeText(this, "Словарь сохранён", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
+    }
+
+    private int dp(int value) {
+        return (int) (getResources().getDisplayMetrics().density * value);
+    }
+
+    private void runDiagnostics() {
+        diagnosticsInfo.setText("Проверяю…");
+        final String base = prefs.getString("base_url", "");
+        final String cookie = prefs.getString("cookie", "");
+        final String user = prefs.getString("basic_user", "jarvis");
+        final String pass = prefs.getString("basic_pass", "");
+        final String yandexKey = prefs.getString("yandex_api_key", "");
+        final String elevenKey = prefs.getString("eleven_api_key", "");
+        final boolean findRunning = prefs.getBoolean("find_server_running", false);
+        executor.execute(() -> {
+            StringBuilder sb = new StringBuilder();
+            if (base.isEmpty() || cookie.isEmpty()) {
+                sb.append("Панель: не настроена\n");
+            } else {
+                try {
+                    JarvisApi.get(base, user, pass, cookie, "/api/journal");
+                    sb.append("Панель: OK\n");
+                } catch (Exception e) {
+                    sb.append("Панель: ").append(message(e)).append('\n');
+                }
+            }
+            sb.append("Служба поиска: ").append(findRunning ? "включена" : "выключена").append('\n');
+            if (yandexKey.isEmpty()) {
+                sb.append("Yandex SpeechKit: ключ не задан\n");
+            } else {
+                try {
+                    byte[] audio = YandexApi.synthesize(yandexKey,
+                            prefs.getString("yandex_voice", "alena"), "Проверка связи.");
+                    sb.append(audio != null && audio.length > 0 ? "Yandex SpeechKit: OK\n" : "Yandex: пустой ответ\n");
+                } catch (Exception e) {
+                    sb.append("Yandex SpeechKit: ").append(message(e)).append('\n');
+                }
+            }
+            if (elevenKey.isEmpty()) {
+                sb.append("ElevenLabs: ключ не задан\n");
+            } else {
+                try {
+                    List<ElevenApi.Voice> voices = ElevenApi.fetchVoices(elevenKey);
+                    sb.append("ElevenLabs: OK, голосов ").append(voices == null ? 0 : voices.size()).append('\n');
+                } catch (Exception e) {
+                    sb.append("ElevenLabs: ").append(message(e)).append('\n');
+                }
+            }
+            String result = sb.toString().trim();
+            runOnUiThread(() -> diagnosticsInfo.setText(result));
+        });
+    }
+
+    private String message(Exception e) {
+        String m = e.getMessage();
+        return (m == null || m.isEmpty()) ? e.getClass().getSimpleName() : m;
     }
 
     private String localIp() {
