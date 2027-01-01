@@ -66,6 +66,32 @@ final class JarvisApi {
         }
     }
 
+    static byte[] getBytes(String baseUrl, String user, String password, String cookie, String path) throws Exception {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(baseUrl + path).openConnection();
+            conn.setConnectTimeout(TIMEOUT_MS);
+            conn.setReadTimeout(120000);
+            conn.setUseCaches(false);
+            conn.setRequestMethod("GET");
+            applyHeaders(conn, user, password, cookie);
+            int code = conn.getResponseCode();
+            if (code != 200) throw new IOException(errorText(conn, code));
+            try (InputStream in = conn.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                byte[] buf = new byte[8192];
+                int n, total = 0;
+                while ((n = in.read(buf)) != -1) {
+                    total += n;
+                    if (total > 64 * 1024 * 1024) throw new IOException("Бэкап слишком большой");
+                    out.write(buf, 0, n);
+                }
+                return out.toByteArray();
+            }
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
     static String get(String baseUrl, String user, String password, String cookie, String path) throws Exception {
         HttpURLConnection conn = null;
         try {

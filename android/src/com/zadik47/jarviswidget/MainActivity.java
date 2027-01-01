@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -12,6 +13,8 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.view.View;
 import android.widget.Button;
@@ -22,8 +25,12 @@ import android.widget.Toast;
 
 import java.net.Inet4Address;
 import java.net.InetAddress;
+import java.io.OutputStream;
 import java.net.NetworkInterface;
+import java.text.SimpleDateFormat;
 import java.util.Collections;
+import java.util.Date;
+import java.util.Locale;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -43,6 +50,7 @@ public class MainActivity extends Activity {
     private Button cameraButton;
     private Button contactsButton;
     private Button overlayButton;
+    private Button backupButton;
     private TextView statusText;
     private TextView backgroundInfo;
     private TextView diagnosticsInfo;
@@ -71,6 +79,7 @@ public class MainActivity extends Activity {
         cameraButton = findViewById(R.id.camera_button);
         contactsButton = findViewById(R.id.contacts_button);
         overlayButton = findViewById(R.id.overlay_button);
+        backupButton = findViewById(R.id.backup_button);
         diagnosticsInfo = findViewById(R.id.diagnostics_info);
 
         urlInput.setText(prefs.getString("base_url", DEFAULT_URL));
@@ -91,6 +100,7 @@ public class MainActivity extends Activity {
         cameraButton.setOnClickListener(v -> requestCamera());
         contactsButton.setOnClickListener(v -> requestContacts());
         overlayButton.setOnClickListener(v -> requestOverlay());
+        backupButton.setOnClickListener(v -> downloadBackup());
         updateBackgroundInfo();
     }
 
@@ -155,6 +165,52 @@ public class MainActivity extends Activity {
         backgroundInfo.setText(sb.toString());
         floatingButton.setText(floating ? "Выключить плавающий микрофон" : "Плавающий микрофон");
         findButton.setText(find ? "Выключить службу поиска телефона" : "Включить службу поиска телефона");
+    }
+
+    private void downloadBackup() {
+        if (prefs.getString("cookie", "").isEmpty()) {
+            Toast.makeText(this, "Сначала войди в панель", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Toast.makeText(this, "Готовлю безопасный бэкап…", Toast.LENGTH_SHORT).show();
+        executor.execute(() -> {
+            try {
+                String base = prefs.getString("base_url", "");
+                String user = prefs.getString("basic_user", "jarvis");
+                String pass = prefs.getString("basic_pass", "");
+                String cookie = prefs.getString("cookie", "");
+                // Never put API keys/tokens into this backup.
+                JarvisApi.put(base, user, pass, cookie, "/api/settings",
+                        new org.json.JSONObject().put("backup_include_sensitive", false));
+                byte[] data = JarvisApi.getBytes(base, user, pass, cookie, "/api/backup");
+                String name = "yajarvis-backup-" + new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date()) + ".zip";
+                String where;
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                    values.put(MediaStore.Downloads.MIME_TYPE, "application/zip");
+                    values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/DSH-Go");
+                    Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (uri == null) throw new Exception("Не удалось создать файл");
+                    try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                        if (out == null) throw new Exception("Не удалось открыть файл");
+                        out.write(data);
+                    }
+                    where = "Загрузки/DSH-Go/" + name;
+                } else {
+                    java.io.File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                    if (dir == null) dir = getCacheDir();
+                    java.io.File file = new java.io.File(dir, name);
+                    try (java.io.FileOutputStream out = new java.io.FileOutputStream(file)) { out.write(data); }
+                    where = file.getAbsolutePath();
+                }
+                final String saved = where;
+                runOnUiThread(() -> Toast.makeText(this, "Бэкап сохранён: " + saved, Toast.LENGTH_LONG).show());
+            } catch (Exception e) {
+                final String err = e.getMessage();
+                runOnUiThread(() -> Toast.makeText(this, "Ошибка бэкапа: " + err, Toast.LENGTH_LONG).show());
+            }
+        });
     }
 
     private void requestOverlay() {
