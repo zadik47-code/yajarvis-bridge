@@ -391,6 +391,20 @@ public class FindPhoneService extends Service {
                 return true;
             }
         }
+        m = Pattern.compile("(?iu)(?:^|\\s)(?:открой|запусти)\\s+(.+)$").matcher(text);
+        if (m.find()) {
+            final String arg = m.group(1).trim();
+            if (!arg.isEmpty()) {
+                handler.post(() -> {
+                    if (!canLaunchFromBackground()) {
+                        postActionNotification("Разреши «Поверх других окон» — иначе Android не даёт открывать приложения со Станции.");
+                        return;
+                    }
+                    PhoneActions.openInstalledApp(this, arg);
+                });
+                return true;
+            }
+        }
         return false;
     }
 

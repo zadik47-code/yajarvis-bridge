@@ -155,12 +155,16 @@ final class PhoneActions {
             } else if (t.startsWith("www.") || (t.contains(".") && !t.contains(" "))) {
                 intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + t));
             } else if (t.contains("youtube") || t.contains("ютуб")) {
-                intent = context.getPackageManager().getLaunchIntentForPackage("com.google.android.youtube");
+                intent = firstLaunch(context, "com.google.android.youtube", "com.google.android.youtube.tv");
                 label = "YouTube";
                 if (intent == null) intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://youtube.com"));
             } else if (t.contains("telegram") || t.contains("телеграм")) {
-                intent = context.getPackageManager().getLaunchIntentForPackage("org.telegram.messenger");
+                intent = firstLaunch(context, "org.telegram.messenger", "org.telegram.messenger.web",
+                        "org.telegram.messenger.beta");
                 label = "Telegram";
+            } else if (t.contains("вконтакте") || t.equals("вк") || t.equals("vk")) {
+                intent = firstLaunch(context, "com.vkontakte.android", "com.vk.android");
+                label = "VK";
             } else if (t.contains("камер") || t.contains("camera")) {
                 intent = new Intent("android.media.action.STILL_IMAGE_CAMERA");
                 label = "камеру";
@@ -178,12 +182,26 @@ final class PhoneActions {
                 label = "приложение";
                 if (intent == null) return "Не знаю, что открыть: " + target;
             }
+            if (intent == null) {
+                intent = findAppByLabel(context, t);
+                label = "приложение";
+            }
             if (intent == null) return "Приложение не найдено.";
             start(context, intent);
             return "Открываю " + label + ".";
         } catch (Exception e) {
             return "Не удалось открыть " + label + ".";
         }
+    }
+
+    private static Intent firstLaunch(Context context, String... packages) {
+        for (String pkg : packages) {
+            try {
+                Intent i = context.getPackageManager().getLaunchIntentForPackage(pkg);
+                if (i != null) return i;
+            } catch (Exception ignored) {}
+        }
+        return null;
     }
 
     private static Intent findAppByLabel(Context context, String query) {
@@ -198,15 +216,90 @@ final class PhoneActions {
                 if (ri.activityInfo == null) continue;
                 String label = String.valueOf(ri.loadLabel(context.getPackageManager()));
                 String n = normalizeName(label).replace(" ", "");
+                String nt = translit(n);
                 String qq = q.replace(" ", "");
+                String qt = translit(qq);
                 Intent launch = context.getPackageManager().getLaunchIntentForPackage(ri.activityInfo.packageName);
                 if (launch == null) continue;
-                if (n.equals(qq) || stem(n).equals(stem(qq))) return launch;
-                if (fallback == null && (n.contains(qq) || qq.contains(n))) fallback = launch;
+                if (n.equals(qq) || stem(n).equals(stem(qq)) || nt.equals(qt)) return launch;
+                if (fallback == null && (n.contains(qq) || qq.contains(n)
+                        || nt.contains(qt) || qt.contains(nt))) fallback = launch;
             }
             return fallback;
         } catch (Exception e) {
             return null;
+        }
+    }
+
+    private static String translit(String s) {
+        String n = normalizeName(s);
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < n.length(); i++) {
+            char c = n.charAt(i);
+            switch (c) {
+                case 'а': b.append("a"); break;
+                case 'б': b.append("b"); break;
+                case 'в': b.append("v"); break;
+                case 'г': b.append("g"); break;
+                case 'д': b.append("d"); break;
+                case 'е': case 'ё': b.append("e"); break;
+                case 'ж': b.append("zh"); break;
+                case 'з': b.append("z"); break;
+                case 'и': b.append("i"); break;
+                case 'й': b.append("y"); break;
+                case 'к': b.append("k"); break;
+                case 'л': b.append("l"); break;
+                case 'м': b.append("m"); break;
+                case 'н': b.append("n"); break;
+                case 'о': b.append("o"); break;
+                case 'п': b.append("p"); break;
+                case 'р': b.append("r"); break;
+                case 'с': b.append("s"); break;
+                case 'т': b.append("t"); break;
+                case 'у': b.append("u"); break;
+                case 'ф': b.append("f"); break;
+                case 'х': b.append("kh"); break;
+                case 'ц': b.append("ts"); break;
+                case 'ч': b.append("ch"); break;
+                case 'ш': b.append("sh"); break;
+                case 'щ': b.append("shch"); break;
+                case 'ы': b.append("y"); break;
+                case 'э': b.append("e"); break;
+                case 'ю': b.append("yu"); break;
+                case 'я': b.append("ya"); break;
+                case 'ъ': case 'ь': break;
+                default: b.append(c);
+            }
+        }
+        return b.toString();
+    }
+
+    /** Open only an installed app by spoken name; does not dial or browse. */
+    static boolean openInstalledApp(Context context, String target) {
+        if (target == null) return false;
+        String t = target.trim().toLowerCase(Locale.forLanguageTag("ru"));
+        t = t.replaceFirst("^(на|в)\\s+телефоне\\s+", "");
+        t = t.replaceFirst("^(?:приложение|app)\\s+", "");
+        if (t.isEmpty()) return false;
+        Intent intent = null;
+        if (t.contains("youtube") || t.contains("ютуб")) {
+            intent = firstLaunch(context, "com.google.android.youtube", "com.google.android.youtube.tv");
+        } else if (t.contains("telegram") || t.contains("телеграм")) {
+            intent = firstLaunch(context, "org.telegram.messenger", "org.telegram.messenger.web",
+                    "org.telegram.messenger.beta");
+        } else if (t.contains("госуслуг")) {
+            intent = firstLaunch(context, "ru.rostel");
+        } else if (t.contains("вконтакте") || t.equals("вк") || t.equals("vk")) {
+            intent = firstLaunch(context, "com.vkontakte.android", "com.vk.android");
+        } else {
+            intent = findAppByLabel(context, t);
+        }
+        if (intent == null) return false;
+        try {
+            start(context, intent);
+            return true;
+        } catch (Exception e) {
+            return false;
         }
     }
 
