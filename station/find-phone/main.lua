@@ -60,6 +60,21 @@ return {
         if arg then
             return "Открываю на телефоне."
         end
+        arg = text:match("^открой канал%s+(.+)$")
+            or text:match("^открой ютуб канал%s+(.+)$")
+            or text:match("^открой youtube канал%s+(.+)$")
+        if arg then
+            return "Открываю канал."
+        end
+
+        arg = text:match("^позвони на телефоне%s+(.+)$")
+            or text:match("^позвони в телефоне%s+(.+)$")
+            or text:match("^позвони%s+(.+)$")
+            or text:match("^набери%s+(.+)$")
+        if arg and not arg:find("телефон", 1, true) then
+            return "Звоню."
+        end
+
 
         if text == "включи фонарик" or text == "включи фонарик на телефоне" then
             return "Включаю фонарик."

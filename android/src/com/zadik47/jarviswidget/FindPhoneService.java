@@ -297,6 +297,30 @@ public class FindPhoneService extends Service {
                 return true;
             }
         }
+        m = Pattern.compile("(?iu)(?:^|\\s)открой\\s+(?:(?:на|в)\\s+телефоне\\s+)?(?:канал|ютуб\\s+канал|youtube\\s+канал)[\\s,.:;!?\\-—]+(.+)$").matcher(text);
+        if (m.find()) {
+            final String arg = m.group(1).trim();
+            if (!arg.isEmpty()) {
+                handler.post(() -> {
+                    String result = PhoneActions.openTarget(this, "канал " + arg);
+                    if (result.startsWith("Не ")) postActionNotification(result);
+                });
+                return true;
+            }
+        }
+        m = Pattern.compile("(?iu)(?:^|\\s)(?:позвони|набери)\\s+(?:на\\s+телефоне\\s+|в\\s+телефоне\\s+)?(.+)$").matcher(text);
+        if (m.find()) {
+            final String arg = m.group(1).trim();
+            if (!arg.isEmpty() && !arg.toLowerCase(Locale.forLanguageTag("ru")).contains("телефон")) {
+                handler.post(() -> {
+                    String result = PhoneActions.handleLocal(this, "позвони " + arg);
+                    if (result != null && (result.startsWith("Нужно") || result.startsWith("Контакт не найден"))) {
+                        postActionNotification(result);
+                    }
+                });
+                return true;
+            }
+        }
         m = Pattern.compile("(?iu)(?:^|\\s)открой\\s+(?:на|в)\\s+телефоне[\\s,.:;!?\\-—]+(.+)$").matcher(text);
         if (m.find()) {
             final String arg = m.group(1).trim();
