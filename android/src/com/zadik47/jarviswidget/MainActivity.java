@@ -215,6 +215,12 @@ public class MainActivity extends Activity {
         final boolean findRunning = prefs.getBoolean("find_server_running", false);
         executor.execute(() -> {
             StringBuilder sb = new StringBuilder();
+            try {
+                sb.append("Версия: ")
+                        .append(getPackageManager().getPackageInfo(getPackageName(), 0).versionName)
+                        .append('\n');
+            } catch (Exception ignored) {
+            }
             if (base.isEmpty() || cookie.isEmpty()) {
                 sb.append("Панель: не настроена\n");
             } else {

@@ -23,7 +23,10 @@ final class PhoneActions {
 
     static String handleLocal(Context context, String raw) {
         if (raw == null) return null;
-        String n = raw.toLowerCase(Locale.forLanguageTag("ru")).replace('ё', 'е').trim();
+        String n = raw.toLowerCase(Locale.forLanguageTag("ru")).replace('ё', 'е')
+                .replaceAll("[,!?;]", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
         if (n.startsWith("джарвис ")) n = n.substring(8).trim();
 
         if (n.startsWith("позвони ") || n.startsWith("набери ")) {
@@ -95,6 +98,10 @@ final class PhoneActions {
                 intent = new Intent(Intent.ACTION_VIEW, Uri.parse(t));
             } else if (t.startsWith("www.") || (t.contains(".") && !t.contains(" "))) {
                 intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + t));
+            } else if (t.startsWith("канал ") || t.startsWith("видео ")) {
+                String query = t.substring(t.indexOf(' ') + 1).trim();
+                intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(query)));
+                label = "YouTube";
             } else if (t.contains("youtube") || t.contains("ютуб")) {
                 intent = context.getPackageManager().getLaunchIntentForPackage("com.google.android.youtube");
                 label = "YouTube";

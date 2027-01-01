@@ -35,6 +35,8 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class FindPhoneService extends Service {
     public static final int PORT = 8765;
@@ -258,57 +260,52 @@ public class FindPhoneService extends Service {
     }
 
     private boolean processUserAction(String raw) {
-        if (raw == null || raw.isEmpty()) return false;
+        if (raw == null || raw.trim().isEmpty()) return false;
         String text = raw.trim();
-        String n = text.toLowerCase(Locale.forLanguageTag("ru")).replace('ё', 'е');
-        if (n.contains("включи фонарик") || n.contains("фонарик на телефоне") && n.contains("включ")) {
+        String n = text.toLowerCase(Locale.forLanguageTag("ru"))
+                .replace('ё', 'е')
+                .replaceAll("[^a-zа-я0-9 ]", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
+        if (n.contains("включи фонарик") || (n.contains("фонарик") && n.contains("включ"))) {
             handler.post(() -> {
                 String result = PhoneActions.setTorch(this, true);
                 if (result.startsWith("Нет ") || result.startsWith("Не ")) postActionNotification(result);
             });
             return true;
         }
-        if (n.contains("выключи фонарик") || n.contains("фонарик на телефоне") && n.contains("выключ")) {
+        if (n.contains("выключи фонарик") || (n.contains("фонарик") && (n.contains("выключ") || n.contains("отключ")))) {
             handler.post(() -> {
                 String result = PhoneActions.setTorch(this, false);
                 if (result.startsWith("Нет ") || result.startsWith("Не ")) postActionNotification(result);
             });
             return true;
         }
-        String[] prefixes = {"скажи на телефоне ", "скажи в телефоне "};
-        for (String prefix : prefixes) {
-            int pos = n.indexOf(prefix);
-            if (pos >= 0) {
-                String arg = text.substring(pos + prefix.length()).trim();
-                if (!arg.isEmpty()) {
-                    handler.post(() -> sayOnPhone(arg));
-                    return true;
-                }
+        Matcher m = Pattern.compile("(?iu)(?:^|\\s)скажи\\s+(?:на|в)\\s+телефоне[\\s,.:;!?\\-—]+(.+)$").matcher(text);
+        if (m.find()) {
+            final String arg = m.group(1).trim();
+            if (!arg.isEmpty()) {
+                handler.post(() -> sayOnPhone(arg));
+                return true;
             }
         }
-        prefixes = new String[]{"покажи уведомление ", "покажи на телефоне уведомление "};
-        for (String prefix : prefixes) {
-            int pos = n.indexOf(prefix);
-            if (pos >= 0) {
-                String arg = text.substring(pos + prefix.length()).trim();
-                if (!arg.isEmpty()) {
-                    handler.post(() -> postActionNotification(arg));
-                    return true;
-                }
+        m = Pattern.compile("(?iu)(?:^|\\s)покажи\\s+(?:на\\s+телефоне\\s+)?уведомление[\\s,.:;!?\\-—]+(.+)$").matcher(text);
+        if (m.find()) {
+            final String arg = m.group(1).trim();
+            if (!arg.isEmpty()) {
+                handler.post(() -> postActionNotification(arg));
+                return true;
             }
         }
-        prefixes = new String[]{"открой на телефоне ", "открой в телефоне "};
-        for (String prefix : prefixes) {
-            int pos = n.indexOf(prefix);
-            if (pos >= 0) {
-                String arg = text.substring(pos + prefix.length()).trim();
-                if (!arg.isEmpty()) {
-                    handler.post(() -> {
-                        String result = PhoneActions.openTarget(this, arg);
-                        if (result.startsWith("Не ")) postActionNotification(result);
-                    });
-                    return true;
-                }
+        m = Pattern.compile("(?iu)(?:^|\\s)открой\\s+(?:на|в)\\s+телефоне[\\s,.:;!?\\-—]+(.+)$").matcher(text);
+        if (m.find()) {
+            final String arg = m.group(1).trim();
+            if (!arg.isEmpty()) {
+                handler.post(() -> {
+                    String result = PhoneActions.openTarget(this, arg);
+                    if (result.startsWith("Не ")) postActionNotification(result);
+                });
+                return true;
             }
         }
         return false;
