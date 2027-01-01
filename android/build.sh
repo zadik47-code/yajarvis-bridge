@@ -24,8 +24,8 @@ $AAPT2 link -o build/base.apk \
     --java build/gen \
     --min-sdk-version 26 \
     --target-sdk-version 35 \
-    --version-code "${VERSION_CODE:-3}" \
-    --version-name "${VERSION_NAME:-1.1.0}" \
+    --version-code "${VERSION_CODE:-4}" \
+    --version-name "${VERSION_NAME:-1.1.1}" \
     build/res.zip
 
 find src build/gen -name '*.java' > build/sources.txt

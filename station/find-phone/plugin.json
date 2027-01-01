@@ -1,7 +1,7 @@
 {
   "id": "find-phone",
   "name": "Найди телефон",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Звонит на телефон по команде «Найди телефон». Телефон и Станция должны быть в одной Wi-Fi сети, а в Jarvis Bridge должна быть включена служба поиска.",
   "author": "zadik47-code",
   "homepage": "https://github.com/zadik47-code/yajarvis-bridge",
@@ -9,11 +9,22 @@
   "main": "main.lua",
   "api": 1,
   "category": "system",
-  "types": ["tools"],
+  "types": [
+    "tools"
+  ],
   "icon": "search",
-  "provides": ["commands"],
-  "permissions": ["commands", "network"],
-  "network_allow": ["192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12"],
+  "provides": [
+    "commands"
+  ],
+  "permissions": [
+    "commands",
+    "network"
+  ],
+  "network_allow": [
+    "192.168.0.0/16",
+    "10.0.0.0/8",
+    "172.16.0.0/12"
+  ],
   "min_core": "0.11.0",
   "settings": [
     {

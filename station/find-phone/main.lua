@@ -2,25 +2,14 @@
 -- Плагин не хранит ключи и не общается с интернетом — только с телефоном.
 
 local function find_phone()
+    -- Пытаемся разбудить телефон напрямую; если VPN блокирует входящие,
+    -- телефон всё равно увидит команду в журнале панели и зазвонит.
     local host = tostring(jarvis.settings.phone_host or ""):gsub("^%s+", ""):gsub("%s+$", "")
     local port = tonumber(jarvis.settings.phone_port) or 8765
     local token = tostring(jarvis.settings.token or "")
-    if host == "" then
-        return "Не указан IP телефона в настройках плагина."
-    end
-    if token == "" then
-        return "Не указан токен поиска в настройках плагина."
-    end
-    local url = "http://" .. host .. ":" .. tostring(port) .. "/find?token=" .. jarvis.urlencode(token)
-    local ok_call, res = pcall(jarvis.fetch, url, { timeout_ms = 4000 })
-    if not ok_call then
-        return "Не смог связаться с телефоном. Проверь Wi-Fi и службу поиска."
-    end
-    if not res.ok then
-        if res.status == 403 then
-            return "Телефон отклонил токен. Обнови токен в настройках плагина."
-        end
-        return "Телефон ответил ошибкой " .. tostring(res.status) .. "."
+    if host ~= "" and token ~= "" then
+        local url = "http://" .. host .. ":" .. tostring(port) .. "/find?token=" .. jarvis.urlencode(token)
+        pcall(jarvis.fetch, url, { timeout_ms = 1200 })
     end
     return "Ищу телефон."
 end

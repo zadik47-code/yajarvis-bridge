@@ -16,9 +16,13 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.Settings;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -29,6 +33,7 @@ import java.net.Socket;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.util.Locale;
 
 public class FindPhoneService extends Service {
     public static final int PORT = 8765;
@@ -41,6 +46,9 @@ public class FindPhoneService extends Service {
     private Thread serverThread;
     private MediaPlayer ringPlayer;
     private Vibrator vibrator;
+    private PowerManager.WakeLock wakeLock;
+    private Thread journalThread;
+    private long lastJournalId = -1;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     public static String ensureToken(SharedPreferences prefs) {
@@ -64,9 +72,19 @@ public class FindPhoneService extends Service {
         createChannel();
         startForeground(NOTIFICATION_ID, buildNotification());
         prefs.edit().putBoolean("find_server_running", true).apply();
+        try {
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            if (pm != null) {
+                wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "jarvis:findphone");
+                wakeLock.acquire();
+            }
+        } catch (Exception ignored) {
+        }
         running = true;
         serverThread = new Thread(this::serve, "jarvis-find-server");
         serverThread.start();
+        journalThread = new Thread(this::pollJournal, "jarvis-find-journal");
+        journalThread.start();
     }
 
     @Override
@@ -150,6 +168,64 @@ public class FindPhoneService extends Service {
             respond(socket, 200, "{\"ok\":true}");
         } catch (Exception ignored) {
         }
+    }
+
+    private void pollJournal() {
+        while (running) {
+            boolean found = false;
+            try {
+                SharedPreferences prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                String base = prefs.getString("base_url", "");
+                String cookie = prefs.getString("cookie", "");
+                if (!base.isEmpty() && !cookie.isEmpty()) {
+                    String body = JarvisApi.get(base,
+                            prefs.getString("basic_user", "jarvis"),
+                            prefs.getString("basic_pass", ""),
+                            cookie, "/api/journal");
+                    JSONObject root = new JSONObject(body);
+                    JSONArray items = root.optJSONArray("items");
+                    if (items != null) {
+                        boolean baseline = lastJournalId < 0;
+                        long maxId = Math.max(0L, lastJournalId);
+                        for (int i = 0; i < items.length(); i++) {
+                            JSONObject item = items.optJSONObject(i);
+                            if (item == null) continue;
+                            long id = item.optLong("id", -1);
+                            if (id < 0) continue;
+                            if (!baseline && id > lastJournalId
+                                    && (isFindCommand(item.optString("text", ""))
+                                    || isFindCommand(item.optString("answer", "")))) {
+                                found = true;
+                            }
+                            if (id > maxId) maxId = id;
+                        }
+                        lastJournalId = maxId;
+                    } else if (lastJournalId < 0) {
+                        lastJournalId = 0;
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+            if (found) handler.post(this::ringPhone);
+            try {
+                Thread.sleep(3000L);
+            } catch (InterruptedException interrupted) {
+                break;
+            }
+        }
+    }
+
+    private boolean isFindCommand(String text) {
+        if (text == null) return false;
+        String n = text.toLowerCase(Locale.forLanguageTag("ru"))
+                .replace('ё', 'е')
+                .replaceAll("[^a-zа-я0-9 ]", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
+        return n.contains("найди телефон")
+                || n.contains("найди мой телефон")
+                || n.contains("где телефон")
+                || n.contains("поищи телефон");
     }
 
     private String queryParam(String path, String key) {
@@ -245,6 +321,11 @@ public class FindPhoneService extends Service {
             serverSocket = null;
         }
         if (serverThread != null) serverThread.interrupt();
+        if (journalThread != null) journalThread.interrupt();
+        if (wakeLock != null) {
+            try { if (wakeLock.isHeld()) wakeLock.release(); } catch (Exception ignored) {}
+            wakeLock = null;
+        }
         getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("find_server_running", false).apply();
         super.onDestroy();
     }
