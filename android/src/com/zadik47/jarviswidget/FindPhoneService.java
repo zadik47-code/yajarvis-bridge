@@ -247,8 +247,17 @@ public class FindPhoneService extends Service {
                     JSONObject root = new JSONObject(body);
                     JSONArray items = root.optJSONArray("items");
                     if (items != null) {
+                        long maxId = 0L;
+                        for (int i = 0; i < items.length(); i++) {
+                            JSONObject it = items.optJSONObject(i);
+                            if (it != null) maxId = Math.max(maxId, it.optLong("id", -1));
+                        }
+                        // Journal IDs start from 1 again after a jarvisd restart.
+                        if (lastJournalId > 0 && maxId < lastJournalId) {
+                            lastJournalId = 0;
+                        }
                         boolean baseline = lastJournalId < 0;
-                        long maxId = Math.max(0L, lastJournalId);
+                        if (maxId < lastJournalId) maxId = lastJournalId;
                         for (int i = 0; i < items.length(); i++) {
                             JSONObject item = items.optJSONObject(i);
                             if (item == null) continue;
