@@ -114,6 +114,19 @@ final class PhoneActions {
                 return "На телефоне нет приложения часов.";
             }
         }
+        if (n.startsWith("включи дождь") || n.startsWith("включи белый шум")
+                || n.equals("включи шум") || n.startsWith("включи шум ")) {
+            boolean white = n.contains("белый");
+            int minutes = parseSleepMinutes(n);
+            SleepSoundService.start(context, white ? "white" : "rain", minutes);
+            return "Включаю " + (white ? "белый шум" : "дождь") + " на " + minutes + " минут.";
+        }
+        if (n.startsWith("выключи дождь") || n.startsWith("выключи белый шум")
+                || n.startsWith("выключи шум") || n.startsWith("останови дождь")
+                || n.startsWith("останови шум")) {
+            SleepSoundService.stop(context);
+            return "Выключаю шум.";
+        }
         if (n.equals("статус") || n.equals("статус телефона") || n.equals("мой статус")) {
             return phoneStatus(context);
         }
@@ -304,6 +317,21 @@ final class PhoneActions {
             return firstLaunch(context, "com.vkontakte.android", "com.vk.android");
         }
         return findAppByLabel(context, t);
+    }
+
+    static int parseSleepMinutes(String n) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)\\s*(?:мин|минут|м\\b)").matcher(n);
+        if (m.find()) {
+            try { return Math.max(1, Math.min(600, Integer.parseInt(m.group(1)))); } catch (Exception ignored) {}
+        }
+        m = java.util.regex.Pattern.compile("(\\d+)\\s*(?:час|часа|часов)").matcher(n);
+        if (m.find()) {
+            try { return Math.max(1, Math.min(600, Integer.parseInt(m.group(1)) * 60)); } catch (Exception ignored) {}
+        }
+        if (n.contains("полчаса")) return 30;
+        if (n.contains("час")) return 60;
+        if (n.contains("ночь") || n.contains("ночи")) return 480;
+        return 30;
     }
 
     static String phoneStatus(Context context) {

@@ -124,6 +124,18 @@
             android:textStyle="bold" />
 
         <Button
+            android:id="@+id/pin_status_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/btn_bg"
+            android:padding="14dp"
+            android:text="Добавить виджет статуса"
+            android:textAllCaps="false"
+            android:textColor="#F47A2E"
+            android:textSize="15sp" />
+
+        <Button
             android:id="@+id/pin_button"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

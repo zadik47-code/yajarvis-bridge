@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
     private Button contactsButton;
     private Button overlayButton;
     private Button backupButton;
+    private Button pinStatusButton;
     private TextView statusText;
     private TextView backgroundInfo;
     private TextView diagnosticsInfo;
@@ -80,6 +81,7 @@ public class MainActivity extends Activity {
         contactsButton = findViewById(R.id.contacts_button);
         overlayButton = findViewById(R.id.overlay_button);
         backupButton = findViewById(R.id.backup_button);
+        pinStatusButton = findViewById(R.id.pin_status_button);
         diagnosticsInfo = findViewById(R.id.diagnostics_info);
 
         urlInput.setText(prefs.getString("base_url", DEFAULT_URL));
@@ -101,6 +103,7 @@ public class MainActivity extends Activity {
         contactsButton.setOnClickListener(v -> requestContacts());
         overlayButton.setOnClickListener(v -> requestOverlay());
         backupButton.setOnClickListener(v -> downloadBackup());
+        pinStatusButton.setOnClickListener(v -> pinStatusWidget());
         updateBackgroundInfo();
     }
 
@@ -411,6 +414,15 @@ public class MainActivity extends Activity {
                 });
             }
         });
+    }
+
+    private void pinStatusWidget() {
+        AppWidgetManager manager = AppWidgetManager.getInstance(this);
+        ComponentName provider = new ComponentName(this, StatusWidgetProvider.class);
+        boolean requested = manager.requestPinAppWidget(provider, null, null);
+        if (!requested) {
+            Toast.makeText(this, "Лаунчер не поддерживает добавление виджета. Добавьте его вручную.", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void pinWidget() {

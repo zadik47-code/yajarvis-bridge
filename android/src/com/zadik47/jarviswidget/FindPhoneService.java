@@ -314,6 +314,19 @@ public class FindPhoneService extends Service {
                 .replaceAll("[^a-zа-я0-9 ]", " ")
                 .replaceAll("\\s+", " ")
                 .trim();
+        if (n.startsWith("включи дождь") || n.startsWith("включи белый шум")
+                || n.equals("включи шум") || n.startsWith("включи шум ")) {
+            boolean white = n.contains("белый");
+            int minutes = PhoneActions.parseSleepMinutes(n);
+            SleepSoundService.start(this, white ? "white" : "rain", minutes);
+            return true;
+        }
+        if (n.startsWith("выключи дождь") || n.startsWith("выключи белый шум")
+                || n.startsWith("выключи шум") || n.startsWith("останови дождь")
+                || n.startsWith("останови шум")) {
+            SleepSoundService.stop(this);
+            return true;
+        }
         if (n.equals("статус") || n.equals("статус телефона") || n.equals("мой статус")) {
             handler.post(this::sendPhoneStatus);
             return true;

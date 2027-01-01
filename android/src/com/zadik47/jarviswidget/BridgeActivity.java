@@ -48,6 +48,7 @@ import java.util.concurrent.Executors;
 
 public class BridgeActivity extends Activity {
     public static final String EXTRA_START_DICTATION = "start_dictation";
+    public static final String EXTRA_NFC_COMMAND = "nfc_command";
     private static final int COLOR_IDLE = 0xFF5BCB7A;
     private static final int COLOR_ACTIVE = 0xFFF47A2E;
     private static final int COLOR_BAD = 0xFFE05A5A;
@@ -197,6 +198,7 @@ public class BridgeActivity extends Activity {
             handler.postDelayed(this::startDictation, 300);
         }
         maybeSendPendingShare();
+        maybeSendNfcCommand();
     }
 
     @Override
@@ -205,6 +207,7 @@ public class BridgeActivity extends Activity {
         setIntent(intent);
         handleIncomingIntent(intent);
         maybeSendPendingShare();
+        maybeSendNfcCommand();
         if (intent.getBooleanExtra(EXTRA_START_DICTATION, false)) {
             intent.removeExtra(EXTRA_START_DICTATION);
             handler.postDelayed(this::startDictation, 250);
@@ -239,6 +242,18 @@ public class BridgeActivity extends Activity {
         final String text = pending.trim();
         textInput.setText(text);
         Toast.makeText(this, "Отправляю Джарвису…", Toast.LENGTH_SHORT).show();
+        send(text);
+    }
+
+    private void maybeSendNfcCommand() {
+        Intent intent = getIntent();
+        String command = intent == null ? null : intent.getStringExtra(EXTRA_NFC_COMMAND);
+        if (command == null || command.trim().isEmpty()) return;
+        intent.removeExtra(EXTRA_NFC_COMMAND);
+        if (prefs.getString("cookie", "").isEmpty()) return;
+        final String text = command.trim();
+        textInput.setText(text);
+        Toast.makeText(this, "NFC: " + text, Toast.LENGTH_SHORT).show();
         send(text);
     }
 

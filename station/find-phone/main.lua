@@ -56,6 +56,15 @@ local function handle_command(text)
     if status then
         return status
     end
+    if text:match("^включи дождь") or text:match("^включи белый шум")
+            or text:match("^включи шум") then
+        return text:find("белый", 1, true) and "Включаю белый шум." or "Включаю дождь."
+    end
+    if text:match("^выключи дождь") or text:match("^выключи белый шум")
+            or text:match("^выключи шум") or text:match("^останови дождь")
+            or text:match("^останови шум") then
+        return "Выключаю шум."
+    end
     local spoken = text:match("^произнеси[%s:%-—]+(.+)$")
         or text:match("^скажи ровно[%s:%-—]+(.+)$")
     if spoken then
