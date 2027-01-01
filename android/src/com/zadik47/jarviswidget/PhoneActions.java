@@ -67,7 +67,7 @@ final class PhoneActions {
                 Intent i = new Intent(direct ? Intent.ACTION_CALL : Intent.ACTION_DIAL,
                         Uri.parse("tel:" + Uri.encode(number)));
                 start(context, i);
-                return (direct ? "Звоню " : "Набираю ") + shownName + ".";
+                return direct ? "Звоню " + shownName + "." : "Нет разрешения на звонки — открываю набор номера.";
             } catch (Exception e) {
                 return "Не удалось позвонить.";
             }
@@ -128,7 +128,7 @@ final class PhoneActions {
                 return "Открываю канал.";
             }
             if (query.matches(".*(shimor|shumor|шимор|шимора|шиморо).*")) {
-                openYouTubeUrl(context, "https://www.youtube.com/@shimoroshow");
+                openYouTubeUrl(context, "https://www.youtube.com/channel/UCOynRdpGiTCNFhCgD0RTe1w");
                 return "Открываю канал SHIMOROSHOW.";
             }
             resolveChannelAndOpen(context, query);
