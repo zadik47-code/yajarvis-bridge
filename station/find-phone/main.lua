@@ -56,6 +56,11 @@ local function handle_command(text)
     if status then
         return status
     end
+    local spoken = text:match("^произнеси[%s:%-—]+(.+)$")
+        or text:match("^скажи ровно[%s:%-—]+(.+)$")
+    if spoken then
+        return spoken
+    end
     if triggers[text] then
         return find_phone()
     end

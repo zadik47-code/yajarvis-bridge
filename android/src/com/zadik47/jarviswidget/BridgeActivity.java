@@ -1082,6 +1082,15 @@ public class BridgeActivity extends Activity {
             addBubble(false, local);
             setStatus("Готово", COLOR_IDLE);
             if (speakToggle.isChecked()) speakPhone(local);
+            if (stationSpeakToggle.isChecked()) {
+                final String localResponse = local;
+                executor.execute(() -> {
+                    try {
+                        sendToJarvis("произнеси: " + localResponse, true);
+                    } catch (Exception ignored) {
+                    }
+                });
+            }
             return;
         }
         addBubble(true, text);
