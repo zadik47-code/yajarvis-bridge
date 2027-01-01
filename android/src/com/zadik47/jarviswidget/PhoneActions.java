@@ -127,6 +127,10 @@ final class PhoneActions {
         String t = target.trim().toLowerCase(Locale.forLanguageTag("ru"));
         t = t.replaceFirst("^(на|в)\\s+телефоне\\s+", "");
         t = t.replaceFirst("^(?:приложение|app)\\s+", "");
+        Matcher ytChannel = Pattern.compile("(?iu)^(?:youtube|ютуб)\\s+(?:с\\s+канал(?:а|ом)?|канал)\\s+(.+)$").matcher(t);
+        if (ytChannel.find()) {
+            return openTarget(context, "канал " + ytChannel.group(1).trim());
+        }
         if (t.startsWith("канал ") || t.startsWith("@")) {
             String query = t.startsWith("@") ? t.substring(1).trim() : t.substring(t.indexOf(' ') + 1).trim();
             if (query.isEmpty()) return "Не знаю, какой канал открыть.";

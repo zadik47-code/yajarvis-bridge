@@ -376,6 +376,21 @@ public class FindPhoneService extends Service {
                 return true;
             }
         }
+        m = Pattern.compile("(?iu)(?:^|\\s)открой\\s+(?:youtube|ютуб)\\s+(?:с\\s+канал(?:а|ом)?|канал)[\\s,.:;!?\\-—]+(.+)$").matcher(text);
+        if (m.find()) {
+            final String arg = m.group(1).trim();
+            if (!arg.isEmpty()) {
+                handler.post(() -> {
+                    if (!canLaunchFromBackground()) {
+                        postActionNotification("Разреши «Поверх других окон» — иначе Android не даёт открывать приложения со Станции.");
+                        return;
+                    }
+                    String result = PhoneActions.openTarget(this, "канал " + arg);
+                    if (result.startsWith("Не ")) postActionNotification(result);
+                });
+                return true;
+            }
+        }
         m = Pattern.compile("(?iu)(?:^|\\s)(?:открой|запусти)\\s+(?:приложение|app)\\s+[\\s,.:;!?\\-—]*([^\\s].*)$").matcher(text);
         if (m.find()) {
             final String arg = m.group(1).trim();
