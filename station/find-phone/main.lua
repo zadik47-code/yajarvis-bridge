@@ -97,9 +97,7 @@ return {
 
         arg = text:match("^открой%s+(.+)$") or text:match("^запусти%s+(.+)$")
         if arg then
-            if phone_has_app(arg) then
-                return "Открываю."
-            end
+            return "Открываю."
         end
 
         if text == "включи фонарик" or text == "включи фонарик на телефоне" then
