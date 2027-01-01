@@ -16,3 +16,7 @@ sh install-tuna.sh
 - `/etc/init.d/S99ztuna`.
 
 Не публикуйте содержимое `start.sh` и `credentials.json`.
+
+## find-phone
+
+Плагин для голосовой команды «Найди телефон». Исходники и инструкция — в [find-phone/README.md](find-phone/README.md), общая инструкция — в [../docs/FIND-PHONE.md](../docs/FIND-PHONE.md).

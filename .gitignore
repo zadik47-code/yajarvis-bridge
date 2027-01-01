@@ -17,3 +17,6 @@ credentials.json
 *.keystore
 *.jks
 .env
+
+# Plugin release zip
+station/find-phone/*.zip

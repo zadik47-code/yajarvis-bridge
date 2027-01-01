@@ -1,0 +1,256 @@
+package com.zadik47.jarviswidget;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.media.AudioAttributes;
+import android.media.MediaPlayer;
+import android.media.RingtoneManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.provider.Settings;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+
+public class FindPhoneService extends Service {
+    public static final int PORT = 8765;
+    private static final String CHANNEL_ID = "jarvis_find_phone";
+    private static final int NOTIFICATION_ID = 4102;
+    private static final String PREFS = JarvisWidgetProvider.PREFS_NAME;
+
+    private volatile boolean running = false;
+    private ServerSocket serverSocket;
+    private Thread serverThread;
+    private MediaPlayer ringPlayer;
+    private Vibrator vibrator;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+
+    public static String ensureToken(SharedPreferences prefs) {
+        String token = prefs.getString("find_token", "");
+        if (token == null || token.trim().isEmpty()) {
+            byte[] bytes = new byte[12];
+            new SecureRandom().nextBytes(bytes);
+            StringBuilder sb = new StringBuilder();
+            for (byte b : bytes) sb.append(String.format("%02x", b));
+            token = sb.toString();
+            prefs.edit().putString("find_token", token).apply();
+        }
+        return token;
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        SharedPreferences prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        ensureToken(prefs);
+        createChannel();
+        startForeground(NOTIFICATION_ID, buildNotification());
+        prefs.edit().putBoolean("find_server_running", true).apply();
+        running = true;
+        serverThread = new Thread(this::serve, "jarvis-find-server");
+        serverThread.start();
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        return START_STICKY;
+    }
+
+    private void createChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Jarvis Bridge: поиск телефона", NotificationManager.IMPORTANCE_LOW);
+            channel.setDescription("Локальная служба, которая звонит на телефон по команде со Станции");
+            nm.createNotificationChannel(channel);
+        }
+    }
+
+    private Notification buildNotification() {
+        Intent open = new Intent(this, MainActivity.class);
+        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pi = PendingIntent.getActivity(this, 44, open,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification.Builder builder = Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(this, CHANNEL_ID)
+                : new Notification.Builder(this);
+        return builder
+                .setSmallIcon(R.drawable.ic_tile)
+                .setContentTitle("Jarvis Bridge")
+                .setContentText("Служба «Найди телефон» включена")
+                .setContentIntent(pi)
+                .setOngoing(true)
+                .build();
+    }
+
+    private void serve() {
+        try {
+            serverSocket = new ServerSocket(PORT);
+            serverSocket.setReuseAddress(true);
+            while (running) {
+                try {
+                    Socket client = serverSocket.accept();
+                    client.setSoTimeout(3000);
+                    handle(client);
+                } catch (Exception ignored) {
+                    if (running) {
+                        // A client that dropped off must not stop the listener.
+                    }
+                }
+            }
+        } catch (Exception e) {
+            SharedPreferences prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            prefs.edit().putBoolean("find_server_running", false).apply();
+            handler.post(this::stopSelf);
+        }
+    }
+
+    private void handle(Socket client) {
+        try (Socket socket = client) {
+            String requestLine = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8)).readLine();
+            if (requestLine == null) return;
+            String[] parts = requestLine.split(" ");
+            if (parts.length < 2 || !"GET".equals(parts[0])) {
+                respond(socket, 405, "{\"error\":\"method_not_allowed\"}");
+                return;
+            }
+            String path = parts[1];
+            if (path.startsWith("/health")) {
+                respond(socket, 200, "{\"ok\":true,\"service\":\"jarvis-find-phone\"}");
+                return;
+            }
+            if (!path.startsWith("/find")) {
+                respond(socket, 404, "{\"error\":\"not_found\"}");
+                return;
+            }
+            String token = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("find_token", "");
+            String supplied = queryParam(path, "token");
+            if (token == null || token.isEmpty() || !token.equals(supplied)) {
+                respond(socket, 403, "{\"error\":\"forbidden\"}");
+                return;
+            }
+            handler.post(this::ringPhone);
+            respond(socket, 200, "{\"ok\":true}");
+        } catch (Exception ignored) {
+        }
+    }
+
+    private String queryParam(String path, String key) {
+        int q = path.indexOf('?');
+        if (q < 0) return "";
+        String[] pairs = path.substring(q + 1).split("&");
+        for (String pair : pairs) {
+            int eq = pair.indexOf('=');
+            String k = eq < 0 ? pair : pair.substring(0, eq);
+            if (key.equals(k)) {
+                String value = eq < 0 ? "" : pair.substring(eq + 1);
+                try {
+                    return URLDecoder.decode(value, "UTF-8");
+                } catch (Exception e) {
+                    return value;
+                }
+            }
+        }
+        return "";
+    }
+
+    private void respond(Socket socket, int status, String body) {
+        try {
+            byte[] data = body.getBytes(StandardCharsets.UTF_8);
+            String reason = status == 200 ? "OK" : status == 403 ? "Forbidden" : status == 404 ? "Not Found" : "Error";
+            String headers = "HTTP/1.1 " + status + " " + reason + "\r\n"
+                    + "Content-Type: application/json; charset=utf-8\r\n"
+                    + "Content-Length: " + data.length + "\r\n"
+                    + "Connection: close\r\n\r\n";
+            OutputStream out = socket.getOutputStream();
+            out.write(headers.getBytes(StandardCharsets.UTF_8));
+            out.write(data);
+            out.flush();
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void ringPhone() {
+        stopRinging();
+        Uri uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+        if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+        if (uri != null) {
+            try {
+                ringPlayer = new MediaPlayer();
+                ringPlayer.setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build());
+                ringPlayer.setDataSource(this, uri);
+                ringPlayer.setLooping(true);
+                ringPlayer.prepare();
+                ringPlayer.start();
+            } catch (Exception e) {
+                if (ringPlayer != null) {
+                    try { ringPlayer.release(); } catch (Exception ignored) {}
+                    ringPlayer = null;
+                }
+            }
+        }
+        try {
+            vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+            if (vibrator != null && vibrator.hasVibrator()) {
+                if (Build.VERSION.SDK_INT >= 26) {
+                    vibrator.vibrate(VibrationEffect.createWaveform(new long[]{0, 600, 600}, 0));
+                } else {
+                    vibrator.vibrate(new long[]{0, 600, 600}, 0);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        handler.postDelayed(this::stopRinging, 30000);
+    }
+
+    private void stopRinging() {
+        handler.removeCallbacksAndMessages(null);
+        if (ringPlayer != null) {
+            try { ringPlayer.stop(); } catch (Exception ignored) {}
+            try { ringPlayer.release(); } catch (Exception ignored) {}
+            ringPlayer = null;
+        }
+        if (vibrator != null) {
+            try { vibrator.cancel(); } catch (Exception ignored) {}
+            vibrator = null;
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        running = false;
+        stopRinging();
+        if (serverSocket != null) {
+            try { serverSocket.close(); } catch (Exception ignored) {}
+            serverSocket = null;
+        }
+        if (serverThread != null) serverThread.interrupt();
+        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("find_server_running", false).apply();
+        super.onDestroy();
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+}

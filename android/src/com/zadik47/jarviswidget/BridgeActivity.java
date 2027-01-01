@@ -45,6 +45,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class BridgeActivity extends Activity {
+    public static final String EXTRA_START_DICTATION = "start_dictation";
     private static final int COLOR_IDLE = 0xFF5BCB7A;
     private static final int COLOR_ACTIVE = 0xFFF47A2E;
     private static final int COLOR_BAD = 0xFFE05A5A;
@@ -95,6 +96,7 @@ public class BridgeActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences(JarvisWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE);
+        handleIncomingIntent(getIntent());
         if (prefs.getString("cookie", "").isEmpty()) {
             startActivity(new Intent(this, MainActivity.class));
             finish();
@@ -187,6 +189,54 @@ public class BridgeActivity extends Activity {
         yandexButton.setOnClickListener(v -> showYandexKeyDialog());
         restartButton.setOnClickListener(v -> confirmRestart());
         updateVoiceButtons();
+        if (getIntent().getBooleanExtra(EXTRA_START_DICTATION, false)) {
+            getIntent().removeExtra(EXTRA_START_DICTATION);
+            handler.postDelayed(this::startDictation, 300);
+        }
+        maybeSendPendingShare();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIncomingIntent(intent);
+        maybeSendPendingShare();
+        if (intent.getBooleanExtra(EXTRA_START_DICTATION, false)) {
+            intent.removeExtra(EXTRA_START_DICTATION);
+            handler.postDelayed(this::startDictation, 250);
+        }
+    }
+
+    private String sharedText(Intent intent) {
+        if (intent == null) return "";
+        String action = intent.getAction();
+        CharSequence value = null;
+        if (Intent.ACTION_SEND.equals(action)) {
+            String type = intent.getType();
+            if (type != null && type.startsWith("text/")) value = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        } else if (Intent.ACTION_PROCESS_TEXT.equals(action)) {
+            value = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
+        }
+        return value == null ? "" : value.toString().trim();
+    }
+
+    private void handleIncomingIntent(Intent intent) {
+        String shared = sharedText(intent);
+        if (!shared.isEmpty()) {
+            prefs.edit().putString("pending_share_text", shared).apply();
+        }
+    }
+
+    private void maybeSendPendingShare() {
+        String pending = prefs.getString("pending_share_text", "");
+        if (pending == null || pending.trim().isEmpty()) return;
+        prefs.edit().remove("pending_share_text").apply();
+        if (prefs.getString("cookie", "").isEmpty()) return;
+        final String text = pending.trim();
+        textInput.setText(text);
+        Toast.makeText(this, "Отправляю Джарвису…", Toast.LENGTH_SHORT).show();
+        send(text);
     }
 
     private void loadRussianVoices() {

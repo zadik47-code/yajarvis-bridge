@@ -136,6 +136,49 @@
             android:textSize="15sp" />
 
         <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="26dp"
+            android:text="Фоновые функции"
+            android:textColor="#E6E6E6"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/floating_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/btn_bg"
+            android:padding="14dp"
+            android:text="Плавающий микрофон"
+            android:textAllCaps="false"
+            android:textColor="#F47A2E"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/find_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/btn_bg"
+            android:padding="14dp"
+            android:text="Включить службу поиска телефона"
+            android:textAllCaps="false"
+            android:textColor="#F47A2E"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/background_info"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:lineSpacingExtra="2dp"
+            android:text=""
+            android:textColor="#B8B8B8"
+            android:textSize="13sp"
+            android:textIsSelectable="true" />
+
+        <TextView
             android:id="@+id/status_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
