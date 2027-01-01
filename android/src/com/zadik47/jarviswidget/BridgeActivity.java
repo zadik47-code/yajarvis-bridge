@@ -8,6 +8,8 @@ import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.MediaPlayer;
 import android.media.MediaRecorder;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -392,7 +394,18 @@ public class BridgeActivity extends Activity {
                     prefs.edit().putString("eleven_api_key", key).apply();
                     fetchElevenVoices(key);
                 })
-                .setNeutralButton("Очистить", (d, which) -> clearEleven())
+                .setNeutralButton("Скопировать ключ", (d, which) -> {
+                    String key = input.getText().toString().trim();
+                    if (key.isEmpty()) {
+                        Toast.makeText(this, "Ключ пустой", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(ClipData.newPlainText("ElevenLabs API key", key));
+                        Toast.makeText(this, "Ключ скопирован. Вставь его в панели YaJarvis → Подключения → ElevenLabs.", Toast.LENGTH_LONG).show();
+                    }
+                })
                 .setNegativeButton("Отмена", null)
                 .create();
         dialog.show();
