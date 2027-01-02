@@ -420,9 +420,10 @@ public class MainActivity extends Activity {
         AppWidgetManager manager = AppWidgetManager.getInstance(this);
         ComponentName provider = new ComponentName(this, StatusWidgetProvider.class);
         boolean requested = manager.requestPinAppWidget(provider, null, null);
-        if (!requested) {
-            Toast.makeText(this, "Лаунчер не поддерживает добавление виджета. Добавьте его вручную.", Toast.LENGTH_LONG).show();
-        }
+        Toast.makeText(this, requested
+                ? "Если окно добавления не появилось: удерживай главный экран → Виджеты → Jarvis · Статус"
+                : "Лаунчер не поддерживает добавление. Удерживай главный экран → Виджеты → Jarvis · Статус",
+                Toast.LENGTH_LONG).show();
     }
 
     private void pinWidget() {

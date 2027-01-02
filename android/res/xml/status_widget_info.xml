@@ -5,4 +5,5 @@
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_status"
     android:resizeMode="horizontal|vertical"
+    android:description="@string/status_widget_description"
     android:widgetCategory="home_screen" />
