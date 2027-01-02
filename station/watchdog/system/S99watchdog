@@ -1,0 +1,16 @@
+#!/bin/sh
+D=/data/opt/jarvisd
+PID=/tmp/jarvisd/watchdog.pid
+case "$1" in
+start)
+  [ -x "$D/watchdog.sh" ] || exit 0
+  mkdir -p /tmp/jarvisd
+  if [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; then exit 0; fi
+  start-stop-daemon -S -b -m -p "$PID" -x "$D/watchdog.sh" >/dev/null 2>&1
+  ;;
+stop)
+  start-stop-daemon -K -p "$PID" >/dev/null 2>&1
+  rm -f "$PID"
+  ;;
+esac
+exit 0

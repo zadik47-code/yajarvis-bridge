@@ -1,0 +1,57 @@
+{
+  "id": "watchdog",
+  "name": "Сторож",
+  "version": "1.0.0",
+  "description": "Следит за Telegram, сетью и ключевыми плагинами; предупреждает о сбоях.",
+  "author": "zadik47-code",
+  "homepage": "https://github.com/zadik47-code/yajarvis-bridge",
+  "kind": "lua",
+  "main": "main.lua",
+  "api": 1,
+  "category": "system",
+  "icon": "shield",
+  "min_core": "0.11.2",
+  "provides": [
+    "commands"
+  ],
+  "permissions": [
+    "commands",
+    "plugins",
+    "timers",
+    "storage"
+  ],
+  "command_prefixes": [
+    "статус сторожа",
+    "проверь связь",
+    "watchdog"
+  ],
+  "settings": [
+    {
+      "key": "check_interval_s",
+      "label": "Интервал проверки, сек",
+      "type": "number",
+      "default": 120,
+      "min": 30,
+      "max": 1800
+    },
+    {
+      "key": "required_plugins",
+      "label": "Обязательные плагины",
+      "type": "text",
+      "default": "tg-sender,find-phone",
+      "hint": "ID через запятую."
+    },
+    {
+      "key": "send_telegram",
+      "label": "Писать в Telegram",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "local_notify",
+      "label": "Локальное уведомление при недоступном Telegram",
+      "type": "bool",
+      "default": true
+    }
+  ]
+}

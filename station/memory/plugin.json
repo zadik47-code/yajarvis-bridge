@@ -1,7 +1,7 @@
 {
   "id": "memory",
   "name": "Память",
-  "version": "1.1.0",
+  "version": "1.1.2",
   "description": "Долговременная память Джарвиса: факты, предпочтения, цели и заметки.",
   "author": "zadik47-code",
   "homepage": "https://github.com/zadik47-code/yajarvis-bridge",
@@ -19,14 +19,20 @@
     "commands",
     "tools",
     "storage",
-    "network"
+    "network",
+    "plugins"
   ],
   "command_prefixes": [
     "запомни документ",
     "запомни",
     "что ты обо мне знаешь",
     "что ты помнишь",
-    "забудь"
+    "забудь",
+    "что мы обсуждали",
+    "о чем мы говорили",
+    "бэкап памяти",
+    "сохрани память",
+    "резервная копия памяти"
   ],
   "network_allow": [
     "generativelanguage.googleapis.com"

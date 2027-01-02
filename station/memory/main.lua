@@ -196,6 +196,27 @@ local function forget(query)
   save_facts(kept)
   return "Забыл: " .. removed .. "."
 end
+local function backup_to_telegram()
+  if type(jarvis) ~= "table" or type(jarvis.plugins) ~= "table" or type(jarvis.plugins.call) ~= "function" then
+    return "Интерфейс плагинов недоступен."
+  end
+  local facts = load_facts()
+  local out = {}
+  for _, f in ipairs(facts) do
+    out[#out + 1] = { text = f.text, at = f.at, tags = f.tags }
+  end
+  local payload = { version = 1, exported_at = now_ms() or 0, facts = out }
+  local ok_enc, body = pcall(jarvis.json.encode, payload)
+  if not ok_enc or type(body) ~= "string" then return "Не удалось собрать резервную копию." end
+  local filename = "jarvis-memory-" .. tostring(now_ms() or "backup") .. ".json"
+  local ok, res = pcall(jarvis.plugins.call, "tg-sender", "send_document", {
+    filename = filename, content = body, caption = "Резервная копия памяти Джарвиса",
+  }, { timeout_ms = 20000 })
+  if not ok or type(res) ~= "table" or res.ok ~= true then
+    return "Не удалось отправить файл в Telegram."
+  end
+  return "Отправил резервную копию памяти в Telegram: " .. tostring(#out) .. " записей."
+end
 local function reindex()
   if trim(tostring(setting("embedding_key", ""))) == "" then return "Не задан Gemini-ключ." end
   local facts = load_facts()
@@ -218,6 +239,10 @@ local function handle(text)
     return add_document(body)
   end
   if t == "пересчитай память" or t == "обнови память" then return reindex() end
+  if t:find("бэкап памяти", 1, true) or t:find("сохрани память", 1, true)
+      or t:find("резервная копия памяти", 1, true) then
+    return backup_to_telegram()
+  end
   local prefix = t:match("^запомни")
   if prefix then
     local fact = trim(raw:sub(#prefix + 1))
@@ -232,6 +257,11 @@ local function handle(text)
   if t == "что ты обо мне знаешь" or t == "что ты знаешь обо мне" or t == "мой профиль"
       or t == "что ты помнишь" or t == "что ты помнишь обо мне" then
     return recall("", 20)
+  end
+  if t:find("что мы обсуждали", 1, true) or t:find("о чем мы говорили", 1, true)
+      or t:find("о чём мы говорили", 1, true) then
+    local q = t:match("^.*с%s+(.+)$") or t:match("^.*про%s+(.+)$") or ""
+    return recall(q, 10, "business")
   end
   local q = t:match("^что ты помнишь про%s+(.+)$") or t:match("^что ты помнишь о%s+(.+)$")
       or t:match("^что ты знаешь про%s+(.+)$") or t:match("^что ты знаешь о%s+(.+)$")
@@ -254,5 +284,6 @@ return {
     { name = "memory_forget", description = "Забыть факты по запросу.", parameters = { type="object", properties={ query={type="string"} }, required={"query"} }, handler=function(args) return forget(args.query) end },
     { name = "memory_add_document", description = "Сохранить текст документа в память фрагментами.", parameters = { type="object", properties={ text={type="string"} }, required={"text"} }, handler=function(args) return add_document(args.text) end },
     { name = "memory_reindex", description = "Пересчитать эмбеддинги памяти.", parameters = { type="object", properties={} }, handler=function() return reindex() end },
+    { name = "memory_backup", description = "Отправить резервную копию памяти файлом в Telegram.", parameters = { type="object", properties={} }, handler=function() return backup_to_telegram() end },
   },
 }
