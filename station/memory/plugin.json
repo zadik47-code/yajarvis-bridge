@@ -1,0 +1,61 @@
+{
+  "id": "memory",
+  "name": "Память",
+  "version": "1.1.0",
+  "description": "Долговременная память Джарвиса: факты, предпочтения, цели и заметки.",
+  "author": "zadik47-code",
+  "homepage": "https://github.com/zadik47-code/yajarvis-bridge",
+  "kind": "lua",
+  "main": "main.lua",
+  "api": 1,
+  "category": "productivity",
+  "icon": "list",
+  "min_core": "0.11.2",
+  "provides": [
+    "commands",
+    "tools"
+  ],
+  "permissions": [
+    "commands",
+    "tools",
+    "storage",
+    "network"
+  ],
+  "command_prefixes": [
+    "запомни документ",
+    "запомни",
+    "что ты обо мне знаешь",
+    "что ты помнишь",
+    "забудь"
+  ],
+  "network_allow": [
+    "generativelanguage.googleapis.com"
+  ],
+  "settings": [
+    {
+      "key": "embedding_key",
+      "label": "Gemini-ключ для семантического поиска",
+      "type": "text",
+      "default": "",
+      "hint": "Ключ Gemini для эмбеддингов. Если пуст — используется обычный поиск по словам."
+    },
+    {
+      "key": "embedding_model",
+      "label": "Модель эмбеддингов",
+      "type": "text",
+      "default": "gemini-embedding-001"
+    },
+    {
+      "key": "embedding_dimensions",
+      "label": "Размерность эмбеддинга",
+      "type": "number",
+      "default": 256
+    },
+    {
+      "key": "semantic",
+      "label": "Семантический поиск",
+      "type": "bool",
+      "default": true
+    }
+  ]
+}

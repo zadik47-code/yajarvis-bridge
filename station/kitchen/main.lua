@@ -70,6 +70,9 @@ local function plugin_text(id, tool, args)
   end
   return type(result) == "string" and result or nil
 end
+local function lower_contains(text, needle)
+  return tostring(text or ""):lower():find(tostring(needle or ""):lower(), 1, true) ~= nil
+end
 local function ask_jarvis(prompt)
   if type(jarvis) ~= "table" or type(jarvis.ask) ~= "function" then return nil, "AI недоступен" end
   local ok, res = pcall(jarvis.ask, prompt, { speak = false })
@@ -93,11 +96,13 @@ local function suggest()
   local fridge = load_list("kitchen_fridge")
   local shopping = load_list("kitchen_shopping")
   local kbju = plugin_text("kbju-state", "kbju_summary", {}) or "КБЖУ недоступно"
+  local mem = plugin_text("memory", "memory_recall", { query = "еда питание аллергия предпочтения цель вес", limit = 8, tag = "profile" })
   local prompt = "Ты кулинарный помощник. Учитывай остаток КБЖУ и продукты из холодильника. "
       .. "Предложи 2–3 простых блюда, которые можно приготовить. Для каждого — коротко состав и примерные ккал/БЖУ. "
       .. "Если продуктов не хватает, укажи, что купить. Не выдумывай, что продукты есть.\n\n"
       .. "КБЖУ: " .. kbju .. "\nВ холодильнике: " .. list_text(fridge)
       .. "\nСписок покупок: " .. list_text(shopping)
+  if mem and not lower_contains(mem, "нет") then prompt = prompt .. "\nВажные предпочтения и ограничения: " .. mem end
   local answer, err = ask_jarvis(prompt)
   if not answer then return "Не удалось подобрать блюда: " .. tostring(err) end
   return answer

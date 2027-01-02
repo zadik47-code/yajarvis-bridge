@@ -84,6 +84,7 @@ public class DocumentActivity extends Activity {
         findViewById(R.id.doc_copy_button).setOnClickListener(v -> copyResult());
         findViewById(R.id.doc_share_button).setOnClickListener(v -> shareResult());
         findViewById(R.id.doc_key_button).setOnClickListener(v -> showKeyDialog());
+        findViewById(R.id.doc_memory_button).setOnClickListener(v -> saveToMemory());
         statusView.setText(prefs.getString("gemini_api_key", "").isEmpty()
                 ? "Сначала задай Gemini API-ключ кнопкой «Ключ»."
                 : "Готово. Выбери файл.");
@@ -337,6 +338,36 @@ public class DocumentActivity extends Activity {
         if (text.isEmpty()) return;
         Intent intent = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
         startActivity(Intent.createChooser(intent, "Отправить результат"));
+    }
+
+    private void saveToMemory() {
+        String text = resultView.getText().toString().trim();
+        if (text.isEmpty()) {
+            statusView.setText("Сначала распознай документ.");
+            return;
+        }
+        String base = prefs.getString("base_url", "");
+        String cookie = prefs.getString("cookie", "");
+        if (base.isEmpty() || cookie.isEmpty()) {
+            statusView.setText("Нет входа в панель Станции.");
+            return;
+        }
+        if (text.length() > 6000) text = text.substring(0, 6000);
+        final String command = "запомни документ: " + text;
+        statusView.setText("Сохраняю документ в память…");
+        executor.execute(() -> {
+            try {
+                String raw = JarvisApi.postWait(base, prefs.getString("basic_user", "jarvis"),
+                        prefs.getString("basic_pass", ""), cookie, "/api/say",
+                        new JSONObject().put("text", command).put("speak", false).put("wait", true));
+                JSONObject obj = new JSONObject(raw);
+                String reply = obj.optString("reply", obj.optString("answer", ""));
+                runOnUiThread(() -> statusView.setText(reply.isEmpty() ? "Документ сохранён в памяти." : reply));
+            } catch (Exception e) {
+                final String err = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                runOnUiThread(() -> statusView.setText("Ошибка памяти: " + err));
+            }
+        });
     }
 
     private void showKeyDialog() {

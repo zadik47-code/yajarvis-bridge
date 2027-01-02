@@ -1,7 +1,7 @@
 {
   "id": "kitchen",
   "name": "Кухня",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "Что приготовить из остатков и с учётом КБЖУ; холодильник и список покупок.",
   "author": "zadik47-code",
   "homepage": "https://github.com/zadik47-code/yajarvis-bridge",
@@ -11,11 +11,27 @@
   "category": "productivity",
   "icon": "list",
   "min_core": "0.11.2",
-  "provides": ["commands", "tools"],
-  "permissions": ["commands", "tools", "storage", "ask", "plugins"],
+  "provides": [
+    "commands",
+    "tools"
+  ],
+  "permissions": [
+    "commands",
+    "tools",
+    "storage",
+    "ask",
+    "plugins"
+  ],
   "command_prefixes": [
-    "что приготовить", "что купить", "что в холодильнике", "список покупок",
-    "добавь в холодильник", "добавь в список покупок", "купил", "купила",
-    "убери из холодильника", "убери из списка покупок"
+    "что приготовить",
+    "что купить",
+    "что в холодильнике",
+    "список покупок",
+    "добавь в холодильник",
+    "добавь в список покупок",
+    "купил",
+    "купила",
+    "убери из холодильника",
+    "убери из списка покупок"
   ]
 }
