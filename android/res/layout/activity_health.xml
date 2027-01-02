@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/health_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#111116"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Здоровье"
+        android:textColor="#F47A2E"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/health_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:textColor="#9A9A9A"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/health_weight"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:lineSpacingExtra="4dp"
+        android:text="Вес ещё не прочитан"
+        android:textColor="#E8E8E8"
+        android:textSize="20sp" />
+
+    <Button
+        android:id="@+id/health_permission_button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:background="@drawable/btn_bg"
+        android:padding="12dp"
+        android:text="Разрешить доступ Health Connect"
+        android:textAllCaps="false"
+        android:textColor="#F47A2E"
+        android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/health_read_button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/btn_bg"
+        android:padding="12dp"
+        android:text="Прочитать последний вес"
+        android:textAllCaps="false"
+        android:textColor="#F47A2E"
+        android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/health_add_button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/btn_bg"
+        android:enabled="false"
+        android:padding="12dp"
+        android:text="Записать в дневник"
+        android:textAllCaps="false"
+        android:textColor="#F47A2E"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:text="Записи из приложения «Весы» через Health Connect. Дневник хранится на Станции."
+        android:textColor="#8A8A8A"
+        android:textSize="12sp" />
+</LinearLayout>

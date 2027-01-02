@@ -1,0 +1,33 @@
+{
+  "id": "daily-summary",
+  "name": "Итоги дня",
+  "version": "1.0.0",
+  "description": "Вечерний отчёт: КБЖУ, дела и важные Business-чаты; голосом и в Telegram.",
+  "author": "zadik47-code",
+  "homepage": "https://github.com/zadik47-code/yajarvis-bridge",
+  "kind": "lua",
+  "main": "main.lua",
+  "api": 1,
+  "category": "productivity",
+  "icon": "list",
+  "min_core": "0.11.2",
+  "provides": ["commands"],
+  "permissions": ["commands", "plugins", "timers", "storage", "say"],
+  "settings": [
+    {
+      "key": "summary_time",
+      "label": "Время итогов",
+      "type": "text",
+      "default": "21:00",
+      "hint": "Локальное время колонки, ЧЧ:ММ."
+    },
+    {
+      "key": "send_telegram",
+      "label": "Отправлять итоги в Telegram",
+      "type": "bool",
+      "default": true,
+      "hint": "Через настроенный Telegram-плагин."
+    }
+  ],
+  "command_prefixes": ["итоги дня", "вечерний отчет", "подведи итоги"]
+}

@@ -247,6 +247,18 @@
             android:textSize="15sp" />
 
         <Button
+            android:id="@+id/health_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/btn_bg"
+            android:padding="14dp"
+            android:text="Здоровье: вес из Health Connect"
+            android:textAllCaps="false"
+            android:textColor="#F47A2E"
+            android:textSize="15sp" />
+
+        <Button
             android:id="@+id/food_button"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -57,6 +57,7 @@ public class MainActivity extends Activity {
     private Button visionButton;
     private Button foodButton;
     private Button screenButton;
+    private Button healthButton;
     private TextView statusText;
     private TextView backgroundInfo;
     private TextView diagnosticsInfo;
@@ -92,6 +93,7 @@ public class MainActivity extends Activity {
         visionButton = findViewById(R.id.vision_button);
         foodButton = findViewById(R.id.food_button);
         screenButton = findViewById(R.id.screen_button);
+        healthButton = findViewById(R.id.health_button);
         diagnosticsInfo = findViewById(R.id.diagnostics_info);
 
         urlInput.setText(prefs.getString("base_url", DEFAULT_URL));
@@ -119,6 +121,7 @@ public class MainActivity extends Activity {
         visionButton.setOnClickListener(v -> startActivity(new Intent(this, VisionAskActivity.class)));
         foodButton.setOnClickListener(v -> startActivity(new Intent(this, FoodActivity.class)));
         screenButton.setOnClickListener(v -> startActivity(new Intent(this, ScreenLookActivity.class)));
+        healthButton.setOnClickListener(v -> startActivity(new Intent(this, HealthActivity.class)));
         updateBackgroundInfo();
     }
 
