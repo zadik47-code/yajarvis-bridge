@@ -6,10 +6,14 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ContentResolver;
 import android.content.Intent;
+import android.content.ContentValues;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.text.InputType;
 import android.view.View;
@@ -35,6 +39,7 @@ import java.util.concurrent.Executors;
 /** Picks a photo/PDF, sends it to Gemini and shows the important part or the full text. */
 public class DocumentActivity extends Activity {
     private static final int PICK_DOCUMENT = 801;
+    private static final int TAKE_PHOTO = 802;
     private static final int MAX_BYTES = 4 * 1024 * 1024;
     private static final String MODEL = "gemini-3.5-flash";
     private static final String API_URL = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent";
@@ -52,11 +57,13 @@ public class DocumentActivity extends Activity {
     private String selectedName = "";
     private String selectedMime = "";
     private byte[] selectedBytes;
+    private Uri cameraUri;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_document);
+        UiInsets.apply(this, R.id.document_root);
         prefs = getSharedPreferences(JarvisWidgetProvider.PREFS_NAME, MODE_PRIVATE);
         fileNameView = findViewById(R.id.doc_file_name);
         statusView = findViewById(R.id.doc_status);
@@ -67,6 +74,7 @@ public class DocumentActivity extends Activity {
         fullMode = findViewById(R.id.doc_mode_full);
 
         findViewById(R.id.doc_choose_button).setOnClickListener(v -> chooseFile());
+        findViewById(R.id.doc_camera_button).setOnClickListener(v -> takePhoto());
         processButton.setOnClickListener(v -> startRecognition());
         findViewById(R.id.doc_copy_button).setOnClickListener(v -> copyResult());
         findViewById(R.id.doc_share_button).setOnClickListener(v -> shareResult());
@@ -74,6 +82,32 @@ public class DocumentActivity extends Activity {
         statusView.setText(prefs.getString("gemini_api_key", "").isEmpty()
                 ? "Сначала задай Gemini API-ключ кнопкой «Ключ»."
                 : "Готово. Выбери файл.");
+    }
+
+    private void takePhoto() {
+        if (Build.VERSION.SDK_INT < 29) {
+            Toast.makeText(this, "Съёмка с камеры доступна на Android 10 и новее", Toast.LENGTH_LONG).show();
+            return;
+        }
+        try {
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Images.Media.DISPLAY_NAME,
+                    "jarvis-doc-" + System.currentTimeMillis() + ".jpg");
+            values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+            values.put(MediaStore.Images.Media.RELATIVE_PATH,
+                    Environment.DIRECTORY_PICTURES + "/DSH-Go");
+            Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+            if (uri == null) throw new Exception("не удалось создать файл");
+            cameraUri = uri;
+            Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            intent.putExtra(MediaStore.EXTRA_OUTPUT, uri);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            startActivityForResult(intent, TAKE_PHOTO);
+        } catch (Exception e) {
+            String message = e.getMessage();
+            if (message == null || message.isEmpty()) message = e.getClass().getSimpleName();
+            Toast.makeText(this, "Камера недоступна: " + message, Toast.LENGTH_LONG).show();
+        }
     }
 
     private void chooseFile() {
@@ -87,11 +121,15 @@ public class DocumentActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != PICK_DOCUMENT || resultCode != RESULT_OK || data == null) return;
-        Uri uri = data.getData();
-        if (uri == null) return;
+        if (resultCode != RESULT_OK) return;
         try {
-            loadedFile(uri);
+            if (requestCode == PICK_DOCUMENT) {
+                if (data == null || data.getData() == null) return;
+                loadedFile(data.getData());
+            } else if (requestCode == TAKE_PHOTO) {
+                if (cameraUri == null) return;
+                loadedFile(cameraUri);
+            }
         } catch (Exception e) {
             statusView.setText("Ошибка файла: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
         }
