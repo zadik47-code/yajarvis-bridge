@@ -5,4 +5,5 @@
     <string name="widget_title">Джарвис</string>
     <string name="widget_open">Открыть панель</string>
     <string name="status_widget_description">Заряд, сеть, VPN, служба поиска и свободное место</string>
+    <string name="accessibility_description">Jarvis читает экран только по команде и может нажимать кнопки по названию.</string>
 </resources>

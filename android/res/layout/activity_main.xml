@@ -235,6 +235,18 @@
             android:textSize="15sp" />
 
         <Button
+            android:id="@+id/screen_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/btn_bg"
+            android:padding="14dp"
+            android:text="Экран: что на экране?"
+            android:textAllCaps="false"
+            android:textColor="#F47A2E"
+            android:textSize="15sp" />
+
+        <Button
             android:id="@+id/food_button"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -242,18 +254,6 @@
             android:background="@drawable/btn_bg"
             android:padding="14dp"
             android:text="Еда → КБЖУ"
-            android:textAllCaps="false"
-            android:textColor="#F47A2E"
-            android:textSize="15sp" />
-
-        <Button
-            android:id="@+id/live_look_button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/btn_bg"
-            android:padding="14dp"
-            android:text="Смотреть камерой"
             android:textAllCaps="false"
             android:textColor="#F47A2E"
             android:textSize="15sp" />
