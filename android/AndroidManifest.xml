@@ -71,6 +71,10 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".DocumentActivity"
+            android:label="Документ"
+            android:exported="false" />
+        <activity
             android:name=".ReaderActivity"
             android:label="Читать вслух"
             android:exported="true">
