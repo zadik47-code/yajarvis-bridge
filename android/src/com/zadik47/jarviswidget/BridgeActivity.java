@@ -49,6 +49,7 @@ import java.util.concurrent.Executors;
 public class BridgeActivity extends Activity {
     public static final String EXTRA_START_DICTATION = "start_dictation";
     public static final String EXTRA_NFC_COMMAND = "nfc_command";
+    public static final String EXTRA_READ_CLIPBOARD = "read_clipboard";
     private static final int COLOR_IDLE = 0xFF5BCB7A;
     private static final int COLOR_ACTIVE = 0xFFF47A2E;
     private static final int COLOR_BAD = 0xFFE05A5A;
@@ -199,6 +200,7 @@ public class BridgeActivity extends Activity {
         }
         maybeSendPendingShare();
         maybeSendNfcCommand();
+        maybeReadClipboard();
     }
 
     @Override
@@ -208,6 +210,7 @@ public class BridgeActivity extends Activity {
         handleIncomingIntent(intent);
         maybeSendPendingShare();
         maybeSendNfcCommand();
+        maybeReadClipboard();
         if (intent.getBooleanExtra(EXTRA_START_DICTATION, false)) {
             intent.removeExtra(EXTRA_START_DICTATION);
             handler.postDelayed(this::startDictation, 250);
@@ -243,6 +246,21 @@ public class BridgeActivity extends Activity {
         textInput.setText(text);
         Toast.makeText(this, "Отправляю Джарвису…", Toast.LENGTH_SHORT).show();
         send(text);
+    }
+
+    private void maybeReadClipboard() {
+        Intent intent = getIntent();
+        if (intent == null || !intent.getBooleanExtra(EXTRA_READ_CLIPBOARD, false)) return;
+        intent.removeExtra(EXTRA_READ_CLIPBOARD);
+        handler.postDelayed(() -> {
+            String text = PhoneActions.readClipboard(this);
+            if (text.isEmpty()) {
+                Toast.makeText(this, "Буфер пуст", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            textInput.setText("прочитай буфер");
+            send("прочитай буфер");
+        }, 800);
     }
 
     private void maybeSendNfcCommand() {

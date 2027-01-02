@@ -2,6 +2,8 @@ package com.zadik47.jarviswidget;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -113,6 +115,17 @@ final class PhoneActions {
             } catch (Exception e) {
                 return "На телефоне нет приложения часов.";
             }
+        }
+        if (n.equals("прочитай буфер") || n.equals("прочитай что я скопировал")
+                || n.equals("что я скопировал") || n.equals("прочитай что скопировал")) {
+            String text = readClipboard(context);
+            return text.isEmpty() ? "Буфер пуст." : "В буфере: " + text;
+        }
+        String clipboardText = clipboardWriteArg(raw);
+        if (clipboardText != null) {
+            if (clipboardText.isEmpty()) return "Скажи, что положить в буфер.";
+            setClipboard(context, clipboardText);
+            return "Скопировал в буфер.";
         }
         if (n.equals("статус") || n.equals("статус телефона") || n.equals("мой статус")) {
             return phoneStatus(context);
@@ -304,6 +317,43 @@ final class PhoneActions {
             return firstLaunch(context, "com.vkontakte.android", "com.vk.android");
         }
         return findAppByLabel(context, t);
+    }
+
+    static String readClipboard(Context context) {
+        try {
+            ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null || !cm.hasPrimaryClip()) return "";
+            ClipData clip = cm.getPrimaryClip();
+            if (clip == null || clip.getItemCount() == 0) return "";
+            CharSequence text = clip.getItemAt(0).coerceToText(context);
+            return text == null ? "" : text.toString().trim();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    static boolean setClipboard(Context context, String text) {
+        try {
+            ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null) return false;
+            cm.setPrimaryClip(ClipData.newPlainText("Jarvis", text));
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    static String clipboardWriteArg(String raw) {
+        if (raw == null) return null;
+        String lower = raw.toLowerCase(new java.util.Locale("ru"));
+        for (String prefix : new String[]{"положи в буфер", "скопируй в буфер", "отправь на телефон"}) {
+            int idx = lower.indexOf(prefix);
+            if (idx >= 0) {
+                String rest = raw.substring(idx + prefix.length()).replaceFirst("^[\\s:—-]+", "").trim();
+                return rest;
+            }
+        }
+        return null;
     }
 
     static int parseSleepMinutes(String n) {

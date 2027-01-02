@@ -314,6 +314,11 @@ public class FindPhoneService extends Service {
                 .replaceAll("[^a-zа-я0-9 ]", " ")
                 .replaceAll("\\s+", " ")
                 .trim();
+        String clip = PhoneActions.clipboardWriteArg(text);
+        if (clip != null && !clip.trim().isEmpty()) {
+            PhoneActions.setClipboard(this, clip.trim());
+            return true;
+        }
         if (n.equals("статус") || n.equals("статус телефона") || n.equals("мой статус")) {
             handler.post(this::sendPhoneStatus);
             return true;

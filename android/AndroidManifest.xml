@@ -56,6 +56,11 @@
             android:name=".MainActivity"
             android:exported="true" />
         <activity
+            android:name=".NfcWriteActivity"
+            android:label="Записать NFC-метку"
+            android:exported="false"
+            android:launchMode="singleTop" />
+        <activity
             android:name=".NfcActivity"
             android:label="Jarvis NFC"
             android:exported="true">
@@ -83,6 +88,16 @@
         <service
             android:name=".BridgeTileService"
             android:label="Джарвис"
+            android:icon="@drawable/ic_tile"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".ClipboardTileService"
+            android:label="Буфер"
             android:icon="@drawable/ic_tile"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
             android:exported="true">

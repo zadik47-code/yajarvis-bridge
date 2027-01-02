@@ -52,6 +52,7 @@ public class MainActivity extends Activity {
     private Button overlayButton;
     private Button backupButton;
     private Button pinStatusButton;
+    private Button writeNfcButton;
     private TextView statusText;
     private TextView backgroundInfo;
     private TextView diagnosticsInfo;
@@ -82,6 +83,7 @@ public class MainActivity extends Activity {
         overlayButton = findViewById(R.id.overlay_button);
         backupButton = findViewById(R.id.backup_button);
         pinStatusButton = findViewById(R.id.pin_status_button);
+        writeNfcButton = findViewById(R.id.write_nfc_button);
         diagnosticsInfo = findViewById(R.id.diagnostics_info);
 
         urlInput.setText(prefs.getString("base_url", DEFAULT_URL));
@@ -104,6 +106,7 @@ public class MainActivity extends Activity {
         overlayButton.setOnClickListener(v -> requestOverlay());
         backupButton.setOnClickListener(v -> downloadBackup());
         pinStatusButton.setOnClickListener(v -> pinStatusWidget());
+        writeNfcButton.setOnClickListener(v -> startActivity(new Intent(this, NfcWriteActivity.class)));
         updateBackgroundInfo();
     }
 

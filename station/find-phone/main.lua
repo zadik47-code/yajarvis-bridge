@@ -56,6 +56,11 @@ local function handle_command(text)
     if status then
         return status
     end
+    local clip = text:match("^положи в буфер[%s:%-—]+(.+)$")
+        or text:match("^скопируй в буфер[%s:%-—]+(.+)$")
+    if clip then
+        return "Скопировал в буфер."
+    end
     local spoken = text:match("^произнеси[%s:%-—]+(.+)$")
         or text:match("^скажи ровно[%s:%-—]+(.+)$")
     if spoken then
