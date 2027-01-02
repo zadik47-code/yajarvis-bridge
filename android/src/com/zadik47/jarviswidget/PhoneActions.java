@@ -114,19 +114,6 @@ final class PhoneActions {
                 return "На телефоне нет приложения часов.";
             }
         }
-        if (n.startsWith("включи дождь") || n.startsWith("включи белый шум")
-                || n.equals("включи шум") || n.startsWith("включи шум ")) {
-            boolean white = n.contains("белый");
-            int minutes = parseSleepMinutes(n);
-            SleepSoundService.start(context, white ? "white" : "rain", minutes);
-            return "Включаю " + (white ? "белый шум" : "дождь") + " на " + minutes + " минут.";
-        }
-        if (n.startsWith("выключи дождь") || n.startsWith("выключи белый шум")
-                || n.startsWith("выключи шум") || n.startsWith("останови дождь")
-                || n.startsWith("останови шум")) {
-            SleepSoundService.stop(context);
-            return "Выключаю шум.";
-        }
         if (n.equals("статус") || n.equals("статус телефона") || n.equals("мой статус")) {
             return phoneStatus(context);
         }
