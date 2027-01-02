@@ -8,9 +8,6 @@ import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.graphics.Matrix;
-import android.graphics.RectF;
-import android.graphics.SurfaceTexture;
 import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraDevice;
@@ -26,7 +23,8 @@ import android.os.Looper;
 import android.text.InputType;
 import android.util.Size;
 import android.view.Surface;
-import android.view.TextureView;
+import android.view.SurfaceHolder;
+import android.view.SurfaceView;
 import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -50,14 +48,17 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Camera2 live preview; capture current frame and ask Gemini. */
-public class LiveLookActivity extends Activity implements TextureView.SurfaceTextureListener {
+public class LiveLookActivity extends Activity implements SurfaceHolder.Callback {
     private static final String API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent";
     private static final int REQ_CAMERA = 1001;
 
     private SharedPreferences prefs;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private TextureView textureView;
+    private SurfaceView previewView;
+    private SurfaceHolder holder;
+    private boolean surfaceReady;
+    private boolean opening;
     private CameraManager cameraManager;
     private CameraDevice cameraDevice;
     private CameraCaptureSession captureSession;
@@ -82,14 +83,15 @@ public class LiveLookActivity extends Activity implements TextureView.SurfaceTex
         setContentView(R.layout.activity_live_look);
         UiInsets.apply(this, R.id.live_root);
         prefs = getSharedPreferences(JarvisWidgetProvider.PREFS_NAME, MODE_PRIVATE);
-        textureView = findViewById(R.id.live_preview);
+        previewView = findViewById(R.id.live_preview);
+        holder = previewView.getHolder();
+        holder.addCallback(this);
         statusView = findViewById(R.id.live_status);
         answerView = findViewById(R.id.live_answer);
         questionInput = findViewById(R.id.live_question);
         speakStation = findViewById(R.id.live_speak_station);
         progress = findViewById(R.id.live_progress);
         askButton = findViewById(R.id.live_ask_button);
-        textureView.setSurfaceTextureListener(this);
         cameraManager = (CameraManager) getSystemService(CAMERA_SERVICE);
 
         askButton.setOnClickListener(v -> captureAndAsk());
@@ -104,7 +106,7 @@ public class LiveLookActivity extends Activity implements TextureView.SurfaceTex
         resumed = true;
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA);
-        } else if (textureView.isAvailable()) {
+        } else if (surfaceReady) {
             openCamera();
         }
     }
@@ -120,35 +122,35 @@ public class LiveLookActivity extends Activity implements TextureView.SurfaceTex
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQ_CAMERA && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            if (textureView.isAvailable()) openCamera();
+            if (surfaceReady) openCamera();
         } else {
             statusView.setText("Нужно разрешение на камеру.");
         }
     }
 
     @Override
-    public void onSurfaceTextureAvailable(SurfaceTexture surface, int width, int height) {
-        openCamera();
+    public void surfaceCreated(SurfaceHolder holder) {
+        surfaceReady = true;
+        if (resumed && cameraDevice == null && !opening
+                && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            openCamera();
+        }
     }
 
     @Override
-    public void onSurfaceTextureSizeChanged(SurfaceTexture surface, int width, int height) {
-        configureTransform(width, height);
+    public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
     }
 
     @Override
-    public boolean onSurfaceTextureDestroyed(SurfaceTexture surface) {
+    public void surfaceDestroyed(SurfaceHolder holder) {
+        surfaceReady = false;
         closeCamera();
-        return true;
-    }
-
-    @Override
-    public void onSurfaceTextureUpdated(SurfaceTexture surface) {
     }
 
     private void openCamera() {
-        if (!resumed || cameraDevice != null) return;
+        if (!resumed || !surfaceReady || cameraDevice != null || opening) return;
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) return;
+        opening = true;
         try {
             if (cameraId == null) {
                 for (String id : cameraManager.getCameraIdList()) {
@@ -174,6 +176,7 @@ public class LiveLookActivity extends Activity implements TextureView.SurfaceTex
             }
             cameraManager.openCamera(cameraId, stateCallback, handler);
         } catch (Exception e) {
+            opening = false;
             String message = e.getMessage();
             if (message == null || message.isEmpty()) message = e.getClass().getSimpleName();
             statusView.setText("Камера недоступна: " + message);
@@ -196,18 +199,21 @@ public class LiveLookActivity extends Activity implements TextureView.SurfaceTex
     private final CameraDevice.StateCallback stateCallback = new CameraDevice.StateCallback() {
         @Override
         public void onOpened(CameraDevice camera) {
+            opening = false;
             cameraDevice = camera;
             startPreview();
         }
 
         @Override
         public void onDisconnected(CameraDevice camera) {
+            opening = false;
             cameraDevice = camera;
             closeCamera();
         }
 
         @Override
         public void onError(CameraDevice camera, int error) {
+            opening = false;
             cameraDevice = camera;
             closeCamera();
             statusView.setText("Ошибка камеры: " + error);
@@ -216,10 +222,8 @@ public class LiveLookActivity extends Activity implements TextureView.SurfaceTex
 
     private void startPreview() {
         try {
-            SurfaceTexture surfaceTexture = textureView.getSurfaceTexture();
-            if (surfaceTexture == null || cameraDevice == null) return;
-            surfaceTexture.setDefaultBufferSize(previewSize.getWidth(), previewSize.getHeight());
-            Surface surface = new Surface(surfaceTexture);
+            if (!holder.getSurface().isValid() || cameraDevice == null) return;
+            Surface surface = holder.getSurface();
             imageReader = ImageReader.newInstance(previewSize.getWidth(), previewSize.getHeight(), android.graphics.ImageFormat.JPEG, 2);
             imageReader.setOnImageAvailableListener(this::onImageAvailable, handler);
 
@@ -234,7 +238,6 @@ public class LiveLookActivity extends Activity implements TextureView.SurfaceTex
                             try {
                                 session.setRepeatingRequest(previewRequest.build(), null, handler);
                                 previewing = true;
-                                configureTransform(textureView.getWidth(), textureView.getHeight());
                                 statusView.setText("Камера готова · v" + versionName());
                             } catch (Exception e) {
                                 statusView.setText("Ошибка запуска камеры: " + e.getClass().getSimpleName());
@@ -253,27 +256,8 @@ public class LiveLookActivity extends Activity implements TextureView.SurfaceTex
         }
     }
 
-    private void configureTransform(int viewWidth, int viewHeight) {
-        if (textureView == null || previewSize == null || viewWidth == 0 || viewHeight == 0) return;
-        int rotation = getWindowManager().getDefaultDisplay().getRotation();
-        Matrix matrix = new Matrix();
-        RectF viewRect = new RectF(0, 0, viewWidth, viewHeight);
-        RectF bufferRect = new RectF(0, 0, previewSize.getHeight(), previewSize.getWidth());
-        float centerX = viewRect.centerX();
-        float centerY = viewRect.centerY();
-        if (rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270) {
-            bufferRect.offset(centerX - bufferRect.centerX(), centerY - bufferRect.centerY());
-            matrix.setRectToRect(viewRect, bufferRect, Matrix.ScaleToFit.FILL);
-            float scale = Math.max((float) viewHeight / previewSize.getHeight(), (float) viewWidth / previewSize.getWidth());
-            matrix.postScale(scale, scale, centerX, centerY);
-            matrix.postRotate(90 * (rotation - 2), centerX, centerY);
-        } else if (rotation == Surface.ROTATION_180) {
-            matrix.postRotate(180, centerX, centerY);
-        }
-        textureView.setTransform(matrix);
-    }
-
     private void closeCamera() {
+        opening = false;
         previewing = false;
         try {
             if (captureSession != null) captureSession.close();
