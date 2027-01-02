@@ -8,13 +8,25 @@ import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.hardware.Camera;
+import android.graphics.Matrix;
+import android.graphics.RectF;
+import android.graphics.SurfaceTexture;
+import android.hardware.camera2.CameraCaptureSession;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraDevice;
+import android.hardware.camera2.CameraManager;
+import android.hardware.camera2.CaptureRequest;
+import android.hardware.camera2.params.StreamConfigurationMap;
+import android.media.Image;
+import android.media.ImageReader;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.InputType;
+import android.util.Size;
 import android.view.Surface;
-import android.view.SurfaceHolder;
-import android.view.SurfaceView;
+import android.view.TextureView;
 import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -31,23 +43,30 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Live camera preview; capture current frame and send it to Gemini. */
-public class LiveLookActivity extends Activity implements SurfaceHolder.Callback, Camera.PictureCallback {
+/** Camera2 live preview; capture current frame and ask Gemini. */
+public class LiveLookActivity extends Activity implements TextureView.SurfaceTextureListener {
     private static final String API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent";
     private static final int REQ_CAMERA = 1001;
 
     private SharedPreferences prefs;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private SurfaceView previewView;
-    private SurfaceHolder holder;
-    private Camera camera;
-    private boolean surfaceReady;
-    private boolean previewing;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private TextureView textureView;
+    private CameraManager cameraManager;
+    private CameraDevice cameraDevice;
+    private CameraCaptureSession captureSession;
+    private ImageReader imageReader;
+    private CaptureRequest.Builder previewRequest;
+    private String cameraId;
+    private Size previewSize = new Size(1280, 720);
     private boolean resumed;
+    private boolean previewing;
     private boolean busy;
 
     private TextView statusView;
@@ -63,15 +82,15 @@ public class LiveLookActivity extends Activity implements SurfaceHolder.Callback
         setContentView(R.layout.activity_live_look);
         UiInsets.apply(this, R.id.live_root);
         prefs = getSharedPreferences(JarvisWidgetProvider.PREFS_NAME, MODE_PRIVATE);
-        previewView = findViewById(R.id.live_preview);
+        textureView = findViewById(R.id.live_preview);
         statusView = findViewById(R.id.live_status);
         answerView = findViewById(R.id.live_answer);
         questionInput = findViewById(R.id.live_question);
         speakStation = findViewById(R.id.live_speak_station);
         progress = findViewById(R.id.live_progress);
         askButton = findViewById(R.id.live_ask_button);
-        holder = previewView.getHolder();
-        holder.addCallback(this);
+        textureView.setSurfaceTextureListener(this);
+        cameraManager = (CameraManager) getSystemService(CAMERA_SERVICE);
 
         askButton.setOnClickListener(v -> captureAndAsk());
         findViewById(R.id.live_copy_button).setOnClickListener(v -> copyResult());
@@ -85,7 +104,7 @@ public class LiveLookActivity extends Activity implements SurfaceHolder.Callback
         resumed = true;
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA);
-        } else if (surfaceReady) {
+        } else if (textureView.isAvailable()) {
             openCamera();
         }
     }
@@ -101,88 +120,192 @@ public class LiveLookActivity extends Activity implements SurfaceHolder.Callback
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQ_CAMERA && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            if (surfaceReady) openCamera();
+            if (textureView.isAvailable()) openCamera();
         } else {
             statusView.setText("Нужно разрешение на камеру.");
         }
     }
 
     @Override
-    public void surfaceCreated(SurfaceHolder holder) {
-        surfaceReady = true;
-        if (resumed && camera == null && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-            openCamera();
-        }
+    public void onSurfaceTextureAvailable(SurfaceTexture surface, int width, int height) {
+        openCamera();
     }
 
     @Override
-    public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
-        if (previewing && camera != null) {
-            try { camera.startPreview(); } catch (Exception ignored) {}
-        }
+    public void onSurfaceTextureSizeChanged(SurfaceTexture surface, int width, int height) {
+        configureTransform(width, height);
     }
 
     @Override
-    public void surfaceDestroyed(SurfaceHolder holder) {
-        surfaceReady = false;
+    public boolean onSurfaceTextureDestroyed(SurfaceTexture surface) {
         closeCamera();
-        previewing = false;
+        return true;
+    }
+
+    @Override
+    public void onSurfaceTextureUpdated(SurfaceTexture surface) {
     }
 
     private void openCamera() {
-        if (camera != null) return;
+        if (!resumed || cameraDevice != null) return;
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) return;
         try {
-            camera = Camera.open();
-            if (camera == null) throw new Exception("камера занята");
-            Camera.CameraInfo info = new Camera.CameraInfo();
-            Camera.getCameraInfo(Camera.CameraInfo.CAMERA_FACING_BACK, info);
-            int rotation = getWindowManager().getDefaultDisplay().getRotation();
-            int degrees = 0;
-            switch (rotation) {
-                case Surface.ROTATION_90: degrees = 90; break;
-                case Surface.ROTATION_180: degrees = 180; break;
-                case Surface.ROTATION_270: degrees = 270; break;
+            if (cameraId == null) {
+                for (String id : cameraManager.getCameraIdList()) {
+                    CameraCharacteristics characteristics = cameraManager.getCameraCharacteristics(id);
+                    Integer facing = characteristics.get(CameraCharacteristics.LENS_FACING);
+                    if (facing != null && facing == CameraCharacteristics.LENS_FACING_BACK) {
+                        cameraId = id;
+                        StreamConfigurationMap map = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
+                        if (map != null) {
+                            Size[] sizes = map.getOutputSizes(android.graphics.ImageFormat.JPEG);
+                            if (sizes != null && sizes.length > 0) {
+                                previewSize = chooseSize(sizes, 1280, 720);
+                            }
+                        }
+                        break;
+                    }
+                }
+                if (cameraId == null) {
+                    String[] ids = cameraManager.getCameraIdList();
+                    if (ids.length == 0) throw new Exception("камеры не найдены");
+                    cameraId = ids[0];
+                }
             }
-            int displayOrientation = (info.orientation - degrees + 360) % 360;
-            camera.setDisplayOrientation(displayOrientation);
-            camera.setPreviewDisplay(holder);
-            camera.startPreview();
-            previewing = true;
-            statusView.setText("Камера готова.");
+            cameraManager.openCamera(cameraId, stateCallback, handler);
         } catch (Exception e) {
-            closeCamera();
             String message = e.getMessage();
             if (message == null || message.isEmpty()) message = e.getClass().getSimpleName();
             statusView.setText("Камера недоступна: " + message);
         }
     }
 
-    private void closeCamera() {
-        previewing = false;
-        if (camera != null) {
-            try { camera.stopPreview(); } catch (Exception ignored) {}
-            try { camera.release(); } catch (Exception ignored) {}
-            camera = null;
+    private Size chooseSize(Size[] sizes, int targetWidth, int targetHeight) {
+        Size best = sizes[0];
+        long bestDiff = Long.MAX_VALUE;
+        for (Size size : sizes) {
+            long diff = Math.abs((long) size.getWidth() * targetHeight - (long) size.getHeight() * targetWidth);
+            if (diff < bestDiff) {
+                bestDiff = diff;
+                best = size;
+            }
+        }
+        return best;
+    }
+
+    private final CameraDevice.StateCallback stateCallback = new CameraDevice.StateCallback() {
+        @Override
+        public void onOpened(CameraDevice camera) {
+            cameraDevice = camera;
+            startPreview();
+        }
+
+        @Override
+        public void onDisconnected(CameraDevice camera) {
+            cameraDevice = camera;
+            closeCamera();
+        }
+
+        @Override
+        public void onError(CameraDevice camera, int error) {
+            cameraDevice = camera;
+            closeCamera();
+            statusView.setText("Ошибка камеры: " + error);
+        }
+    };
+
+    private void startPreview() {
+        try {
+            SurfaceTexture surfaceTexture = textureView.getSurfaceTexture();
+            if (surfaceTexture == null || cameraDevice == null) return;
+            surfaceTexture.setDefaultBufferSize(previewSize.getWidth(), previewSize.getHeight());
+            Surface surface = new Surface(surfaceTexture);
+            imageReader = ImageReader.newInstance(previewSize.getWidth(), previewSize.getHeight(), android.graphics.ImageFormat.JPEG, 2);
+            imageReader.setOnImageAvailableListener(this::onImageAvailable, handler);
+
+            previewRequest = cameraDevice.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
+            previewRequest.addTarget(surface);
+            cameraDevice.createCaptureSession(Arrays.asList(surface, imageReader.getSurface()),
+                    new CameraCaptureSession.StateCallback() {
+                        @Override
+                        public void onConfigured(CameraCaptureSession session) {
+                            if (cameraDevice == null) return;
+                            captureSession = session;
+                            try {
+                                session.setRepeatingRequest(previewRequest.build(), null, handler);
+                                previewing = true;
+                                configureTransform(textureView.getWidth(), textureView.getHeight());
+                                statusView.setText("Камера готова.");
+                            } catch (Exception e) {
+                                statusView.setText("Ошибка запуска камеры: " + e.getClass().getSimpleName());
+                            }
+                        }
+
+                        @Override
+                        public void onConfigureFailed(CameraCaptureSession session) {
+                            statusView.setText("Не удалось настроить камеру.");
+                        }
+                    }, handler);
+        } catch (Exception e) {
+            String message = e.getMessage();
+            if (message == null || message.isEmpty()) message = e.getClass().getSimpleName();
+            statusView.setText("Ошибка камеры: " + message);
         }
     }
 
+    private void configureTransform(int viewWidth, int viewHeight) {
+        if (textureView == null || previewSize == null || viewWidth == 0 || viewHeight == 0) return;
+        int rotation = getWindowManager().getDefaultDisplay().getRotation();
+        Matrix matrix = new Matrix();
+        RectF viewRect = new RectF(0, 0, viewWidth, viewHeight);
+        RectF bufferRect = new RectF(0, 0, previewSize.getHeight(), previewSize.getWidth());
+        float centerX = viewRect.centerX();
+        float centerY = viewRect.centerY();
+        if (rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270) {
+            bufferRect.offset(centerX - bufferRect.centerX(), centerY - bufferRect.centerY());
+            matrix.setRectToRect(viewRect, bufferRect, Matrix.ScaleToFit.FILL);
+            float scale = Math.max((float) viewHeight / previewSize.getHeight(), (float) viewWidth / previewSize.getWidth());
+            matrix.postScale(scale, scale, centerX, centerY);
+            matrix.postRotate(90 * (rotation - 2), centerX, centerY);
+        } else if (rotation == Surface.ROTATION_180) {
+            matrix.postRotate(180, centerX, centerY);
+        }
+        textureView.setTransform(matrix);
+    }
+
+    private void closeCamera() {
+        previewing = false;
+        try {
+            if (captureSession != null) captureSession.close();
+        } catch (Exception ignored) {}
+        captureSession = null;
+        try {
+            if (cameraDevice != null) cameraDevice.close();
+        } catch (Exception ignored) {}
+        cameraDevice = null;
+        try {
+            if (imageReader != null) imageReader.close();
+        } catch (Exception ignored) {}
+        imageReader = null;
+        previewRequest = null;
+    }
+
     private void captureAndAsk() {
-        if (camera == null) {
+        if (!previewing || captureSession == null || imageReader == null) {
             Toast.makeText(this, "Камера ещё не готова", Toast.LENGTH_SHORT).show();
             return;
         }
         if (busy) return;
-        String key = prefs.getString("gemini_api_key", "").trim();
-        if (key.isEmpty()) {
-            showKeyDialog();
-            return;
-        }
+        if (prefs.getString("gemini_api_key", "").trim().isEmpty()) { showKeyDialog(); return; }
         busy = true;
         askButton.setEnabled(false);
         progress.setVisibility(View.VISIBLE);
         statusView.setText("Снимаю кадр…");
         try {
-            camera.takePicture(null, null, this);
+            CaptureRequest.Builder builder = cameraDevice.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE);
+            builder.addTarget(imageReader.getSurface());
+            builder.set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE);
+            captureSession.capture(builder.build(), null, handler);
         } catch (Exception e) {
             busy = false;
             askButton.setEnabled(true);
@@ -191,47 +314,60 @@ public class LiveLookActivity extends Activity implements SurfaceHolder.Callback
         }
     }
 
-    @Override
-    public void onPictureTaken(byte[] data, Camera camera) {
-        // Some devices stop preview here; resume it quickly.
-        if (camera != null && surfaceReady) {
-            try { camera.startPreview(); previewing = true; } catch (Exception ignored) {}
-        }
-        if (data == null || data.length == 0) {
-            busy = false;
-            askButton.setEnabled(true);
-            progress.setVisibility(View.GONE);
-            statusView.setText("Пустой кадр.");
-            return;
-        }
-        final String key = prefs.getString("gemini_api_key", "").trim();
-        final String question = questionInput.getText().toString().trim();
-        final String prompt = question.isEmpty()
-                ? "Опиши, что видно на фото, и выдели важное. Ответь по-русски кратко."
-                : "Ответь на вопрос пользователя по изображению. Вопрос: " + question
-                  + "\nОтветь по-русски, по делу; если на фото есть текст — можешь его процитировать.";
-        statusView.setText("Джарвис смотрит…");
-        executor.execute(() -> {
-            try {
-                String answer = askGemini(key, data, prompt);
-                runOnUiThread(() -> {
-                    answerView.setText(answer);
-                    statusView.setText("Готово.");
-                    busy = false;
-                    askButton.setEnabled(true);
-                    progress.setVisibility(View.GONE);
-                    speakOnStation(answer);
-                });
-            } catch (Exception e) {
-                final String err = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-                runOnUiThread(() -> {
-                    statusView.setText("Ошибка: " + err);
-                    busy = false;
-                    askButton.setEnabled(true);
-                    progress.setVisibility(View.GONE);
-                });
+    private void onImageAvailable(ImageReader reader) {
+        Image image = null;
+        try {
+            image = reader.acquireLatestImage();
+            if (image == null) return;
+            ByteBuffer buffer = image.getPlanes()[0].getBuffer();
+            byte[] bytes = new byte[buffer.remaining()];
+            buffer.get(bytes);
+            image.close();
+            image = null;
+            if (bytes.length == 0) {
+                busy = false;
+                askButton.setEnabled(true);
+                progress.setVisibility(View.GONE);
+                statusView.setText("Пустой кадр.");
+                return;
             }
-        });
+            final String answerQuestion = questionInput.getText().toString().trim();
+            final String prompt = answerQuestion.isEmpty()
+                    ? "Опиши, что видно на фото, и выдели важное. Ответь по-русски кратко."
+                    : "Ответь на вопрос пользователя по изображению. Вопрос: " + answerQuestion
+                      + "\nОтветь по-русски, по делу; если на фото есть текст — можешь его процитировать.";
+            final String key = prefs.getString("gemini_api_key", "").trim();
+            statusView.setText("Джарвис смотрит…");
+            executor.execute(() -> {
+                try {
+                    String answer = askGemini(key, bytes, prompt);
+                    runOnUiThread(() -> {
+                        answerView.setText(answer);
+                        statusView.setText("Готово.");
+                        busy = false;
+                        askButton.setEnabled(true);
+                        progress.setVisibility(View.GONE);
+                        speakOnStation(answer);
+                    });
+                } catch (Exception e) {
+                    final String err = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                    runOnUiThread(() -> {
+                        statusView.setText("Ошибка: " + err);
+                        busy = false;
+                        askButton.setEnabled(true);
+                        progress.setVisibility(View.GONE);
+                    });
+                }
+            });
+        } catch (Exception e) {
+            if (image != null) image.close();
+            runOnUiThread(() -> {
+                busy = false;
+                askButton.setEnabled(true);
+                progress.setVisibility(View.GONE);
+                statusView.setText("Ошибка кадра: " + e.getClass().getSimpleName());
+            });
+        }
     }
 
     private String askGemini(String key, byte[] image, String prompt) throws Exception {
