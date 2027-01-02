@@ -61,6 +61,16 @@ local function handle_command(text)
     if clip then
         return "Скопировал в буфер."
     end
+    local kcal, protein, fat, carbs = text:match("^кбжу[%s:%-—]+(%d+)[,%s]+(%d+)[,%s]+(%d+)[,%s]+(%d+)$")
+    if kcal then
+        local ok, res = pcall(jarvis.plugins.call, "kbju-state", "kbju_add", {
+            kcal = tonumber(kcal), p = tonumber(protein), f = tonumber(fat), c = tonumber(carbs)
+        })
+        if ok and type(res) == "table" and res.ok and type(res.result) == "table" then
+            return tostring(res.result.text or "Добавил КБЖУ.")
+        end
+        return "Не удалось добавить КБЖУ."
+    end
     local spoken = text:match("^произнеси[%s:%-—]+(.+)$")
         or text:match("^скажи ровно[%s:%-—]+(.+)$")
     if spoken then

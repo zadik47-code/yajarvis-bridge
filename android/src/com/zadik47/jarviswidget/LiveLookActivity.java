@@ -235,7 +235,7 @@ public class LiveLookActivity extends Activity implements TextureView.SurfaceTex
                                 session.setRepeatingRequest(previewRequest.build(), null, handler);
                                 previewing = true;
                                 configureTransform(textureView.getWidth(), textureView.getHeight());
-                                statusView.setText("Камера готова.");
+                                statusView.setText("Камера готова · v" + versionName());
                             } catch (Exception e) {
                                 statusView.setText("Ошибка запуска камеры: " + e.getClass().getSimpleName());
                             }
@@ -445,6 +445,14 @@ public class LiveLookActivity extends Activity implements TextureView.SurfaceTex
             } catch (Exception ignored) {
             }
         });
+    }
+
+    private String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "?";
+        }
     }
 
     private void copyResult() {

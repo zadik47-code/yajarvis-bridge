@@ -80,6 +80,10 @@
             android:label="Спросить камерой"
             android:exported="false" />
         <activity
+            android:name=".FoodActivity"
+            android:label="Еда → КБЖУ"
+            android:exported="false" />
+        <activity
             android:name=".DocumentActivity"
             android:label="Документ"
             android:exported="false" />
