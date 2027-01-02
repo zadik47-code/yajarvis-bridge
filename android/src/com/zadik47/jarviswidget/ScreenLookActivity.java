@@ -2,15 +2,10 @@ package com.zadik47.jarviswidget;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.ContentValues;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.ContentResolver;
-import android.os.Build;
-import android.os.Environment;
-import android.provider.MediaStore;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
@@ -49,7 +44,6 @@ public class ScreenLookActivity extends Activity {
     private CheckBox speakStation;
     private ProgressBar progress;
     private Button askButton;
-    private Bitmap lastScreenshot;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -70,7 +64,6 @@ public class ScreenLookActivity extends Activity {
         askButton.setOnClickListener(v -> askScreen());
         findViewById(R.id.screen_click_button).setOnClickListener(v -> clickOnScreen());
         findViewById(R.id.screen_copy_button).setOnClickListener(v -> copyResult());
-        findViewById(R.id.screen_share_button).setOnClickListener(v -> shareResult());
         findViewById(R.id.screen_key_button).setOnClickListener(v -> showKeyDialog());
     }
 
@@ -108,8 +101,7 @@ public class ScreenLookActivity extends Activity {
                             + "\nОтветь по-русски кратко. Если нужно действие, скажи, какую кнопку нажать. Не выдумывай того, чего нет на экране.";
                     String answer = askGemini(key, bitmap, prompt);
                     runOnUiThread(() -> {
-                        if (lastScreenshot != null) lastScreenshot.recycle();
-                        lastScreenshot = bitmap;
+                        if (bitmap != null) bitmap.recycle();
                         resultView.setText(answer);
                         statusView.setText("Готово.");
                         setBusy(false, null);
@@ -230,45 +222,6 @@ public class ScreenLookActivity extends Activity {
         Toast.makeText(this, "Скопировано", Toast.LENGTH_SHORT).show();
     }
 
-    private void shareResult() {
-        String text = resultView.getText().toString().trim();
-        if (text.isEmpty()) return;
-        if (lastScreenshot != null) {
-            try {
-                Uri uri = saveScreenshot(lastScreenshot);
-                Intent intent = new Intent(Intent.ACTION_SEND).setType("image/jpeg");
-                intent.putExtra(Intent.EXTRA_STREAM, uri);
-                intent.putExtra(Intent.EXTRA_TEXT, text);
-                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                startActivity(Intent.createChooser(intent, "Отправить скриншот"));
-                return;
-            } catch (Exception ignored) {
-            }
-        }
-        Intent intent = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
-        startActivity(Intent.createChooser(intent, "Отправить ответ"));
-    }
-
-    private Uri saveScreenshot(Bitmap bitmap) throws Exception {
-        String name = "jarvis-screen-" + System.currentTimeMillis() + ".jpg";
-        if (Build.VERSION.SDK_INT >= 29) {
-            ContentValues values = new ContentValues();
-            values.put(MediaStore.Images.Media.DISPLAY_NAME, name);
-            values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
-            values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/DSH-Go");
-            Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
-            if (uri == null) throw new Exception("не удалось создать файл");
-            try (java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
-                if (out == null) throw new Exception("не удалось открыть файл");
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out);
-            }
-            return uri;
-        }
-        String saved = MediaStore.Images.Media.insertImage(getContentResolver(), bitmap, name, "Jarvis screen");
-        if (saved == null) throw new Exception("не удалось сохранить");
-        return Uri.parse(saved);
-    }
-
     private void showKeyDialog() {
         final EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
@@ -297,10 +250,6 @@ public class ScreenLookActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (lastScreenshot != null) {
-            try { lastScreenshot.recycle(); } catch (Exception ignored) {}
-            lastScreenshot = null;
-        }
         executor.shutdownNow();
         super.onDestroy();
     }
