@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/vision_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#111116"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Спросить камерой"
+        android:textColor="#F47A2E"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="Сфотографируй или выбери фото, задай вопрос — Джарвис посмотрит и ответит."
+        android:textColor="#9A9A9A"
+        android:textSize="13sp" />
+
+    <Button
+        android:id="@+id/vision_camera_button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/btn_bg"
+        android:padding="12dp"
+        android:text="Сфотографировать"
+        android:textAllCaps="false"
+        android:textColor="#F47A2E"
+        android:textSize="15sp" />
+
+    <Button
+        android:id="@+id/vision_choose_button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/btn_bg"
+        android:padding="10dp"
+        android:text="Выбрать фото из галереи"
+        android:textAllCaps="false"
+        android:textColor="#F47A2E"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/vision_file_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:ellipsize="middle"
+        android:maxLines="2"
+        android:text="Фото не выбрано"
+        android:textColor="#B8B8B8"
+        android:textSize="12sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal">
+
+        <EditText
+            android:id="@+id/vision_question"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/input_bg"
+            android:hint="Что это? / Какой текст? / Переведи…"
+            android:padding="12dp"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#777777"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/vision_voice_button"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/btn_bg"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:text="🎤"
+            android:textAllCaps="false"
+            android:textColor="#F47A2E"
+            android:textSize="18sp" />
+    </LinearLayout>
+
+    <CheckBox
+        android:id="@+id/vision_speak_station"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:buttonTint="#F47A2E"
+        android:checked="true"
+        android:text="Озвучить ответ на Станции"
+        android:textColor="#E8E8E8"
+        android:textSize="13sp" />
+
+    <Button
+        android:id="@+id/vision_ask_button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/btn_bg"
+        android:padding="12dp"
+        android:text="Спросить"
+        android:textAllCaps="false"
+        android:textColor="#F47A2E"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+    <ProgressBar
+        android:id="@+id/vision_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="8dp"
+        android:layout_marginTop="8dp"
+        android:indeterminate="true"
+        android:progressTint="#F47A2E"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/vision_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:textColor="#9A9A9A"
+        android:textSize="12sp" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="8dp"
+        android:fillViewport="true">
+
+        <TextView
+            android:id="@+id/vision_result"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:lineSpacingExtra="3dp"
+            android:textColor="#E8E8E8"
+            android:textIsSelectable="true"
+            android:textSize="14sp" />
+    </ScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="6dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/vision_copy_button"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/btn_bg"
+            android:text="Скопировать"
+            android:textAllCaps="false"
+            android:textColor="#F47A2E"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/vision_share_button"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/btn_bg"
+            android:text="Поделиться"
+            android:textAllCaps="false"
+            android:textColor="#F47A2E"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/vision_key_button"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="@drawable/btn_bg"
+            android:text="Ключ"
+            android:textAllCaps="false"
+            android:textColor="#F47A2E"
+            android:textSize="13sp" />
+    </LinearLayout>
+</LinearLayout>

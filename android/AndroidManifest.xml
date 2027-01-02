@@ -71,6 +71,10 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".VisionAskActivity"
+            android:label="Спросить камерой"
+            android:exported="false" />
+        <activity
             android:name=".DocumentActivity"
             android:label="Документ"
             android:exported="false" />
