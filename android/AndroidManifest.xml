@@ -71,6 +71,11 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".LiveLookActivity"
+            android:label="Смотреть камерой"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
             android:name=".VisionAskActivity"
             android:label="Спросить камерой"
             android:exported="false" />

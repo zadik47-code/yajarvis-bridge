@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
     private Button writeNfcButton;
     private Button documentButton;
     private Button visionButton;
+    private Button liveLookButton;
     private TextView statusText;
     private TextView backgroundInfo;
     private TextView diagnosticsInfo;
@@ -88,6 +89,7 @@ public class MainActivity extends Activity {
         writeNfcButton = findViewById(R.id.write_nfc_button);
         documentButton = findViewById(R.id.document_button);
         visionButton = findViewById(R.id.vision_button);
+        liveLookButton = findViewById(R.id.live_look_button);
         diagnosticsInfo = findViewById(R.id.diagnostics_info);
 
         urlInput.setText(prefs.getString("base_url", DEFAULT_URL));
@@ -113,6 +115,7 @@ public class MainActivity extends Activity {
         writeNfcButton.setOnClickListener(v -> startActivity(new Intent(this, NfcWriteActivity.class)));
         documentButton.setOnClickListener(v -> startActivity(new Intent(this, DocumentActivity.class)));
         visionButton.setOnClickListener(v -> startActivity(new Intent(this, VisionAskActivity.class)));
+        liveLookButton.setOnClickListener(v -> startActivity(new Intent(this, LiveLookActivity.class)));
         updateBackgroundInfo();
     }
 

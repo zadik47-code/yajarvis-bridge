@@ -53,6 +53,8 @@ public class DocumentActivity extends Activity {
     private Button processButton;
     private RadioButton summaryMode;
     private RadioButton fullMode;
+    private EditText questionInput;
+    private Button followupButton;
 
     private String selectedName = "";
     private String selectedMime = "";
@@ -72,10 +74,13 @@ public class DocumentActivity extends Activity {
         processButton = findViewById(R.id.doc_process_button);
         summaryMode = findViewById(R.id.doc_mode_summary);
         fullMode = findViewById(R.id.doc_mode_full);
+        questionInput = findViewById(R.id.doc_question);
+        followupButton = findViewById(R.id.doc_followup_button);
 
         findViewById(R.id.doc_choose_button).setOnClickListener(v -> chooseFile());
         findViewById(R.id.doc_camera_button).setOnClickListener(v -> takePhoto());
         processButton.setOnClickListener(v -> startRecognition());
+        followupButton.setOnClickListener(v -> askFollowUp());
         findViewById(R.id.doc_copy_button).setOnClickListener(v -> copyResult());
         findViewById(R.id.doc_share_button).setOnClickListener(v -> shareResult());
         findViewById(R.id.doc_key_button).setOnClickListener(v -> showKeyDialog());
@@ -272,6 +277,44 @@ public class DocumentActivity extends Activity {
         String text = answer.toString().trim();
         if (text.isEmpty()) throw new Exception("Gemini не вернул текст");
         return text;
+    }
+
+    private void askFollowUp() {
+        if (selectedBytes == null) {
+            Toast.makeText(this, "Сначала выбери или распознай документ", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String question = questionInput.getText().toString().trim();
+        if (question.isEmpty()) {
+            Toast.makeText(this, "Введи вопрос по документу", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String key = prefs.getString("gemini_api_key", "").trim();
+        if (key.isEmpty()) {
+            showKeyDialog();
+            return;
+        }
+        final String prompt = "Ответь на вопрос пользователя по этому документу. Вопрос: " + question
+                + "\nОпирайся только на содержимое документа; если ответа там нет, так и скажи. Ответь по-русски.";
+        final String shownQuestion = question;
+        final String before = resultView.getText().toString().trim();
+        setBusy(true, "Ищу ответ…");
+        executor.execute(() -> {
+            try {
+                String answer = recognize(key, prompt);
+                runOnUiThread(() -> {
+                    resultView.setText(before.isEmpty() ? answer : before + "\n\n— " + shownQuestion + "\n" + answer);
+                    questionInput.setText("");
+                    setBusy(false, "Готово.");
+                });
+            } catch (Exception e) {
+                final String err = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                runOnUiThread(() -> {
+                    statusView.setText("Ошибка: " + err);
+                    setBusy(false, null);
+                });
+            }
+        });
     }
 
     private void setBusy(boolean busy, String status) {
