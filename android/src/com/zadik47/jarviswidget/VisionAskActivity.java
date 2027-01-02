@@ -40,6 +40,7 @@ import java.util.concurrent.Executors;
 
 /** Camera/photo question answering: "Jarvis, look at this and..." */
 public class VisionAskActivity extends Activity {
+    public static final String EXTRA_OPEN_CAMERA = "open_camera";
     private static final int REQ_PICK = 901;
     private static final int REQ_CAMERA = 902;
     private static final int REQ_SPEECH = 903;
@@ -85,6 +86,9 @@ public class VisionAskActivity extends Activity {
         statusView.setText(prefs.getString("gemini_api_key", "").isEmpty()
                 ? "Сначала задай Gemini API-ключ кнопкой «Ключ»."
                 : "Сделай фото, задай вопрос и нажми «Спросить».");
+        if (getIntent().getBooleanExtra(EXTRA_OPEN_CAMERA, false)) {
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(this::takePhoto, 500);
+        }
     }
 
     private void choosePhoto() {

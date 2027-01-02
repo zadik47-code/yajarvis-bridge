@@ -117,7 +117,7 @@ public class MainActivity extends Activity {
         writeNfcButton.setOnClickListener(v -> startActivity(new Intent(this, NfcWriteActivity.class)));
         documentButton.setOnClickListener(v -> startActivity(new Intent(this, DocumentActivity.class)));
         visionButton.setOnClickListener(v -> startActivity(new Intent(this, VisionAskActivity.class)));
-        liveLookButton.setOnClickListener(v -> startActivity(new Intent(this, LiveLookActivity.class)));
+        liveLookButton.setOnClickListener(v -> startActivity(new Intent(this, VisionAskActivity.class).putExtra(VisionAskActivity.EXTRA_OPEN_CAMERA, true)));
         foodButton.setOnClickListener(v -> startActivity(new Intent(this, FoodActivity.class)));
         updateBackgroundInfo();
     }
